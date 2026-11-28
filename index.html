@@ -69,13 +69,11 @@
   .act svg{margin-right:6px;flex:none;}
   .act .dot{width:12px;height:12px;border-radius:6px;margin-right:8px;flex:none;}
   .act.cook{background:var(--card2);}
-  .act.cook.on{background:linear-gradient(90deg,#e0a43a,#c8692b);color:#1a1300;}
-  .act.night{background:var(--card2);} .act.night.on{background:linear-gradient(90deg,#4a3a8c,#8c3a5a);color:#fff;}
-  .acts4 .act{position:relative;border:2px solid transparent;}
-  .acts4 .act.on{border-color:rgba(255,255,255,.55);}
-  .acts4 .act.on:after{content:'';position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:4px;background:#fff;}
-  .act.mood.on{background:linear-gradient(90deg,#e8b04a,#d98a2b);color:#1a1300;}
-  .act.off.on{background:#3a4150;color:#fff;}
+  .act.cook.on{background:linear-gradient(90deg,#3a6ea6,#5f539e);color:#fff;}
+  .act.night{background:var(--card2);} .act.night.on{background:linear-gradient(90deg,#3a6ea6,#5f539e);color:#fff;}
+  .acts4 .act{position:relative;}
+  .act.mood.on{background:#5a4620;color:#ffd98a;}
+  .act.off.on{background:#353b47;color:#fff;}
   .act.lamp.on{background:linear-gradient(90deg,#4a3a17,#6a4a17);color:#ffe3a3;}
   .act.off{color:var(--mut);}
 
@@ -1812,7 +1810,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v49';
+var VERSION='2026-11-28-v51';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
