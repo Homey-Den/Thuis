@@ -206,6 +206,18 @@
   .ctile .a{font-size:15px;display:flex;align-items:center;margin-top:1px;}
   .ctile .a .ai{font-style:normal;margin-right:5px;font-size:15px;}
   .ctile .a .ai.off{color:#5c6270;font-size:16px;}
+  .panel.spanel{width:1000px;height:720px;max-height:none;overflow:hidden;display:flex;flex-direction:column;padding:18px 22px;}
+  .spanel .hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;}
+  .spanel .hd h2{margin:0;} .spanel .hd small{color:var(--mut);font-size:14px;}
+  .spanel .x{font-size:16px;font-weight:500;background:rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;}
+  .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:10px;}
+  .sc{background:var(--card2);border-radius:14px;padding:11px 14px;display:flex;align-items:center;min-height:72px;}
+  .sc .ic{width:40px;height:40px;border-radius:20px;background:#2c313c;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;margin-right:12px;}
+  .sc.hot .ic{background:#7a4a12;} .sc .tx{flex:1;min-width:0;}
+  .sc b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sc .st{font-size:13px;color:#2fbf68;} .sc.hot .st{color:#f2a93b;font-weight:600;} .sc.off .st{color:var(--bad);}
+  .sc small{display:block;font-size:12px;color:var(--mut);margin-top:1px;}
+  .sc .bt{font-size:12px;color:var(--mut);margin-left:8px;flex:none;} .sc .bt.low{color:var(--bad);font-weight:600;}
   .td{display:flex;align-items:center;min-height:34px;font-size:15px;}
   .td .ck{width:26px;height:26px;border-radius:13px;border:2px solid #6e7584;flex:none;margin-right:10px;position:relative;}
   .td .ck.p4{border-color:#ff6b6b;} .td .ck.p3{border-color:#f2a93b;} .td .ck.p2{border-color:#5aa9ff;}
@@ -392,8 +404,8 @@
       <div class="wx"><div class="ic" id="wxIc">·</div><div><div class="t" id="wxT">--°</div><div class="d" id="wxD"></div></div></div>
       <div class="fc" id="fc"></div>
     </div>
-    <div class="card">
-      <div class="lbl">Thuis <span id="alState" class="alst"></span></div>
+    <div class="card" id="thuisCard">
+      <div class="lbl">Thuis › <span id="alState" class="alst"></span></div>
       <div id="ppl"></div>
     </div>
     <div class="card grow" id="tempCard">
@@ -587,6 +599,15 @@
   </div>
 </div></div>
 
+<!-- beveiliging -->
+<div class="ov" id="secOv"><div class="panel spanel">
+  <div class="hd"><div><h2>Beveiliging</h2><small id="secSub"></small></div><div class="x" id="secClose">Sluiten</div></div>
+  <div class="ksec">Alarmsensoren</div>
+  <div class="sgrid" id="secA"></div>
+  <div class="ksec">Buiten en overig</div>
+  <div class="sgrid" id="secB"></div>
+</div></div>
+
 <!-- taken -->
 <div class="ov" id="todoOv"><div class="panel dpanel">
   <div class="hd"><div><h2>Taken</h2><small id="tdSub">Todoist · Thuis</small></div><div class="x" id="todoClose">Sluiten</div></div>
@@ -644,6 +665,8 @@ var CFG = {
           ['Temp Wasruimte','Wasruimte'],['Temp Garage','Garage'],['Temp Domein Jes','Domein Jes']],
   mainTemp: 'Temp Woonkamer',
   aircos: [['Airco woonkamer','Temp Woonkamer','Woonkamer'],['Airco slaapkamer','Temp Slaapkamer','Slaapkamer']],
+  secA: ['Contact voordeur','Contact achterdeur','Contact schuifpui','Contact deur bijkeuken-garage','Contact garagedeur','Beweging keuken'],
+  secB: ['Beweging tuin','voordeur','Contact schuurdeur','Rookmelder overloop'],
   p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 3,
   robot: 'Jacqueline', robotKitchenRooms: 'keuken,washok', routines: [['Stofzuigen, dan dweilen','Alles'],['Keuken dweil','Keuken'],['Woonkamer','Woonkamer'],['Begaande grond','Begane grond']],
   musicZone: 'Keuken',
@@ -744,7 +767,7 @@ function musicDev(){
 }
 
 function renderAll(){ if(cur===4) renderLights();
- renderActs(); renderPeople(); renderClim(); renderPicnic(); renderEnergy(); renderCar(); renderRobot(); renderMusic(); if(cur===2) renderPlayers(); }
+ renderActs(); renderPeople(); renderClim(); renderPicnic(); renderSec(); renderEnergy(); renderCar(); renderRobot(); renderMusic(); if(cur===2) renderPlayers(); }
 
 /* ---------- verlichting ---------- */
 function triggerFlow(name,msg){
@@ -1187,7 +1210,7 @@ function renderFavs(){
 
 /* ---------- schermen wisselen ---------- */
 var cur=1, mapTimer=null, idleT=null;
-function idleHome(){ if(cur!==1) go(1); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); }
+function idleHome(){ if(cur!==1) go(1); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); closeSec(); }
 function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(idleHome,180000); }
 document.addEventListener('touchstart',resetIdle,{passive:true}); document.addEventListener('mousedown',resetIdle);
 function go(n){
@@ -1645,6 +1668,29 @@ function demoTodo(){ var d=new Date(), f=function(o){ var x=new Date(d.getTime()
   return [{id:'a',c:'Picnic bestellen',d:'',due:f(0),rec:false,p:1,o:2},{id:'b',c:'Wachtwoorden updaten',d:'Begin met e-mail en bank',due:null,rec:false,p:3,o:1},
     {id:'c',c:'Kliko aan de weg',d:'',due:f(-1),rec:true,p:4,o:3},{id:'d',c:'Filters airco schoonmaken',d:'',due:f(3),rec:false,p:1,o:4},{id:'e',c:'Lamp garage vervangen',d:'',due:null,rec:false,p:1,o:5}]; }
 
+/* ---------- beveiliging ---------- */
+function agoTxt(t){ if(!t) return 'onbekend'; var m=Math.round((Date.now()-t)/60000);
+  if(m<1) return 'zojuist'; if(m<60) return m+' min geleden'; if(m<6*60) return Math.floor(m/60)+' u '+(m%60?pad(m%60)+' min ':'')+'geleden';
+  return whenTxt(t); }
+function secInfo(d){ var c=d.capabilitiesObj||{}, k=null;
+  ['alarm_contact','alarm_motion','alarm_smoke'].forEach(function(x){ if(!k && c[x]) k=x; });
+  if(!k) return null; var v=c[k].value===true, t=capT(d,k);
+  var lbl= k==='alarm_contact'? (v?'Open':'Dicht') : k==='alarm_motion'? (v?'Beweging':'Geen beweging') : (v?'ROOK!':'Geen rook');
+  var ic= k==='alarm_contact'? (/garagedeur/i.test(d.name)?'🚗':'🚪') : k==='alarm_motion'? (/tuin/i.test(d.name)?'🌳':/voordeur/i.test(d.name)?'📷':'🏃') : '🔥';
+  return {on:v, lbl:lbl, ic:ic, t:t, bat:cap(d,'measure_battery'), un:d.available===false}; }
+function secName(d){ return d.name==='voordeur'? 'Camera voordeur' : d.name.replace(/^Contact /,'').replace(/^deur bijkeuken-garage$/i,'Bijkeuken → garage').replace(/^./,function(x){ return x.toUpperCase(); }); }
+function secCard(n){ var d=byName(n); if(!d) return ''; var i=secInfo(d); if(!i) return '';
+  return '<div class="sc'+(i.on?' hot':'')+(i.un?' off':'')+'"><div class="ic">'+i.ic+'</div><div class="tx"><b>'+esc(secName(d))+'</b><span class="st">'+(i.un?'niet bereikbaar':i.lbl)+'</span>'+
+    '<small>laatst actief: '+agoTxt(i.t)+'</small></div>'+(i.bat!==null?'<span class="bt'+(i.bat<20?' low':'')+'">🔋 '+Math.round(i.bat)+'%</span>':'')+'</div>'; }
+function renderSec(){ if($('secOv').className.indexOf('show')<0) return;
+  $('secA').innerHTML=CFG.secA.map(secCard).join(''); $('secB').innerHTML=CFG.secB.map(secCard).join('');
+  var open=[]; CFG.secA.concat(CFG.secB).forEach(function(n){ var d=byName(n), i=d&&secInfo(d); if(i && i.on && i.lbl==='Open') open.push(secName(d)); });
+  var st=varVal(CFG.alarmStatusVar)||'uit';
+  $('secSub').textContent='Alarm '+(st==='aan'?'AAN':st==='uit'?'UIT':st)+' · '+(open.length? open.length+' open: '+open.join(', ') : 'alle deuren dicht'); }
+function openSec(){ $('secOv').className='ov show'; renderSec(); resetIdle(); }
+function closeSec(){ $('secOv').className='ov'; }
+tap($('thuisCard'),openSec); tap($('secClose'),closeSec); tap($('secOv'),closeSec); tap(document.querySelector('.spanel'),function(){});
+
 /* ---------- picnic ---------- */
 function pnTime(x){ if(!x) return ''; if(/T\d/.test(x)){ var d=new Date(x); if(!isNaN(d)) return pad(d.getHours())+':'+pad(d.getMinutes()); }
   var m=String(x).match(/(\d{1,2}):(\d{2})/); return m? pad(+m[1])+':'+m[2] : String(x); }
@@ -1753,7 +1799,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v46';
+var VERSION='2026-11-28-v47';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
@@ -1788,6 +1834,8 @@ function demoApi(method,path){
     var gi=C('Giorgio',{measure_battery:78,alarm_battery:false,battery_charging_state:'charging',ev_charging_state:'plugged_in_charging',fiat_vehicle_measurement_distance_to_empty:184,fiat_vehicle_measurement_distance_to_service:3861,fiat_vehicle_measurement_odometer:53374,fiat_vehicle_measurement_time_to_fully_charge_l2:58,fiat_vehicle_measurement_time_to_fully_charge_l3:10,fiat_vehicle_state_plugged_in:true,fiat_vehicle_state_charging_level:'LEVEL_2'},{'class':'car'});
     gi.capabilitiesObj.measure_battery.lastUpdated=Date.now()-14*60000;
     C('Lampjes voortuin',{onoff:true});
+    [['Contact voordeur','alarm_contact',false,95],['Contact achterdeur','alarm_contact',false,8],['Contact schuifpui','alarm_contact',true,2],['Contact deur bijkeuken-garage','alarm_contact',false,30],['Contact garagedeur','alarm_contact',false,1500],['Beweging keuken','alarm_motion',false,4],['Beweging tuin','alarm_motion',true,0],['voordeur','alarm_motion',false,220],['Contact schuurdeur','alarm_contact',false,50000],['Rookmelder overloop','alarm_smoke',false,90000]].forEach(function(x){
+      var o={}; o[x[1]]=x[2]; if(x[0]!=='voordeur') o.measure_battery= x[0]==='Beweging keuken'?17:100; var dv=C(x[0],o,{'class':'sensor'}); dv.capabilitiesObj[x[1]].lastUpdated=Date.now()-x[3]*60000; });
     C('Airco woonkamer',{onoff:true,thermostat_mode:'heat',target_temperature:21,measure_temperature:23.4,'measure_temperature.outside':1.2,thermostat_boost:false,thermostat_fan_speed:'auto',thermostat_swing_mode:'vertical',thermostat_eco:false},{'class':'thermostat'});
     C('Airco slaapkamer',{onoff:false,thermostat_mode:'heat',target_temperature:18,measure_temperature:21.4,'measure_temperature.outside':1.1,thermostat_boost:false,thermostat_fan_speed:'auto',thermostat_swing_mode:'off',thermostat_eco:false},{'class':'thermostat'});
     var jr=C('Jacqueline',{is_cleaning:false,dock:true,measure_battery:100,battery_charging_state:'charging',clean_area:51.9,clean_time:0.97,mop_attached:true,clean_room_pick:null}); jr.capabilitiesObj.clean_room_pick.values=[{id:'1',title:'woonkamer'},{id:'2',title:'keuken'}];
