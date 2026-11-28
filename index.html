@@ -790,7 +790,8 @@ var COOK_CAPS=['light_mode','light_hue','light_saturation','light_temperature','
 function cookPrev(){ try{ var p=JSON.parse(store.get('kookPrev')||'null'); if(p && Date.now()-p.t < 8*3600000) return p; }catch(e){} return null; }
 function toggleCook(){
   var prev=cookPrev();
-  if(lightScene()==='kook' && !prev){ setStand('aan'); toast('Kookmodus uit'); return; }
+  if(prev){ var kookish=true; each(prev.lamps,function(st){ if(!(st.onoff && st.dim>=0.95 && (st.light_temperature===undefined || st.light_temperature<=0.3))) kookish=false; }); if(kookish) prev=null; }
+  if(lightScene()==='kook' && !prev){ store.set('kookPrev',''); setMood('Verguld','Aan'); toast('Kookmodus uit'); return; }
   if(lightScene()!=='kook'){
     var snap={t:Date.now(),lamps:{}};
     lightsIn(CFG.cookZone).forEach(function(d){ var st={}; COOK_CAPS.forEach(function(c){ var v=cap(d,c); if(v!==null) st[c]=v; }); snap.lamps[d.id]=st; });
@@ -831,8 +832,10 @@ var standSeen=null, standT=0, standLock=0;
 function setStand(v){ var o=varObj('Verlichting stand'); if(!o) return; o.value=v; standSeen=v; standT=Date.now(); standLock=Date.now()+6000; renderActs(); if(!DEMO) api('PUT','manager/logic/variable/'+o.id,{value:v}).catch(function(){}); }
 function renderActs(){
   var sc=lightScene(), p=sc==='kook', c=$('cook');
+  var kz=zoneId(CFG.cookZone), other=0; each(S.devices,function(d){ if(isLamp(d) && d.zone!==kz && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) other++; });
+  var aanOn= sc==='aan' || (p && other>0);
   c.className='act cook'+(p?' on':'');
-  $('night').className='act night'+(sc==='nacht'?' on':''); $('lAan').className='act mood'+(sc==='aan'?' on':''); $('alloff').className='act off'+(sc==='uit'?' on':'');
+  $('night').className='act night'+(sc==='nacht'?' on':''); $('lAan').className='act mood'+(aanOn?' on':''); $('alloff').className='act off'+(sc==='uit'?' on':'');
   c.innerHTML='<span class="i">🍳</span>'+(p?'Kookmodus uit':'Kookmodus');
   if($('garland')) $('garland').className='act lamp'+(cap(byName(CFG.garland),'onoff')?' on':'');
 }
@@ -1813,7 +1816,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v53';
+var VERSION='2026-11-28-v55';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
