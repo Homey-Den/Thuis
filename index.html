@@ -215,6 +215,10 @@
   .td .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .td .du{font-size:12px;color:var(--mut);margin-left:8px;flex:none;} .du.late{color:#ff6b6b;} .du.today{color:#f2a93b;}
   .tdm{color:var(--mut);font-size:14px;padding:4px 0;}
+  .pn{display:none;background:#2a2f3a;border-radius:10px;padding:7px 10px;font-size:14px;margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pn.show{display:block;} .pn.soon{background:#1f5f3a;font-weight:600;} .pn.done{background:#22303a;color:var(--mut);}
+  .pn.big{font-size:16px;padding:10px 14px;margin:10px 0 0;}
+  .tdadd .act.pnb{width:130px;background:#3a2a4a;}
   .panel.dpanel{width:1000px;height:720px;max-height:none;overflow:hidden;display:flex;flex-direction:column;padding:18px 22px;}
   .dpanel .hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
   .dpanel .hd h2{margin:0;} .dpanel .hd small{color:var(--mut);font-size:14px;}
@@ -423,6 +427,7 @@
     </div>
     <div class="card" id="todoCard">
       <div class="lbl">Taken <span style="float:right" id="todoN">meer ›</span></div>
+      <div class="pn" id="pnBar"></div>
       <div id="todoTile"><div class="tdm">Laden…</div></div>
     </div>
     <div class="card grow">
@@ -585,7 +590,8 @@
 <!-- taken -->
 <div class="ov" id="todoOv"><div class="panel dpanel">
   <div class="hd"><div><h2>Taken</h2><small id="tdSub">Todoist · Thuis</small></div><div class="x" id="todoClose">Sluiten</div></div>
-  <div class="tdadd"><input id="tdIn" type="text" placeholder="Nieuwe taak…" autocomplete="off"><div class="act" id="tdAdd">Toevoegen</div></div>
+  <div class="tdadd"><input id="tdIn" type="text" placeholder="Nieuwe taak of boodschap…" autocomplete="off"><div class="act" id="tdAdd">Toevoegen</div><div class="act pnb" id="tdPn">🛒 Picnic</div></div>
+  <div class="pn big" id="pnBar2"></div>
   <div class="tdundo" id="tdUndo"></div>
   <div class="tdlist" id="tdList"></div>
 </div></div>
@@ -738,7 +744,7 @@ function musicDev(){
 }
 
 function renderAll(){ if(cur===4) renderLights();
- renderActs(); renderPeople(); renderClim(); renderEnergy(); renderCar(); renderRobot(); renderMusic(); if(cur===2) renderPlayers(); }
+ renderActs(); renderPeople(); renderClim(); renderPicnic(); renderEnergy(); renderCar(); renderRobot(); renderMusic(); if(cur===2) renderPlayers(); }
 
 /* ---------- verlichting ---------- */
 function triggerFlow(name,msg){
@@ -1294,6 +1300,7 @@ function pollAlarm(){
     var s=(a&&a.value)||'';
     if(s && s!==alarmOn) showAlarm(s); else if(!s && alarmOn) hideAlarm();
     if(st) armState(String(st.value||'uit'));
+    renderPicnic();
   }).catch(function(){}).then(function(){ alBusy=false; });
 }
 /* in-/uitschakelen: status uit | vertrek | aan | binnenkomst */
@@ -1638,6 +1645,24 @@ function demoTodo(){ var d=new Date(), f=function(o){ var x=new Date(d.getTime()
   return [{id:'a',c:'Picnic bestellen',d:'',due:f(0),rec:false,p:1,o:2},{id:'b',c:'Wachtwoorden updaten',d:'Begin met e-mail en bank',due:null,rec:false,p:3,o:1},
     {id:'c',c:'Kliko aan de weg',d:'',due:f(-1),rec:true,p:4,o:3},{id:'d',c:'Filters airco schoonmaken',d:'',due:f(3),rec:false,p:1,o:4},{id:'e',c:'Lamp garage vervangen',d:'',due:null,rec:false,p:1,o:5}]; }
 
+/* ---------- picnic ---------- */
+function pnTime(x){ if(!x) return ''; if(/T\d/.test(x)){ var d=new Date(x); if(!isNaN(d)) return pad(d.getHours())+':'+pad(d.getMinutes()); }
+  var m=String(x).match(/(\d{1,2}):(\d{2})/); return m? pad(+m[1])+':'+m[2] : String(x); }
+function pnDay(x){ if(!x) return ''; var d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(x)? x+'T12:00:00' : x); if(isNaN(d)) return String(x);
+  var n=new Date(), a=new Date(n.getFullYear(),n.getMonth(),n.getDate()), b=new Date(d.getFullYear(),d.getMonth(),d.getDate()), df=Math.round((b-a)/86400000);
+  return df===0?'vandaag': df===1?'morgen' : DAYS[d.getDay()].slice(0,2)+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3); }
+function renderPicnic(){ var v=varVal('Picnic status')||'', p=v.split('|'), ph=p[0], txt='', cls='';
+  var win= p[2]? pnTime(p[2])+(p[3]?'–'+pnTime(p[3]):'') : '';
+  if(ph==='besteld'){ var pr=parseFloat(p[4]); txt='🛒 Picnic besteld · '+pnDay(p[1])+(win?' '+win:'')+(isFinite(pr)&&pr>0?' · € '+pr.toFixed(2).replace('.',','):''); }
+  else if(ph==='bekend') txt='🛒 Picnic komt '+pnDay(p[1])+(win?' tussen '+win:'');
+  else if(ph==='bijna'){ txt='🚚 Picnic is bijna hier!'+(win?' ('+win+')':''); cls=' soon'; }
+  else if(ph==='bezorgd'){ txt='✅ Picnic bezorgd'+(p[4]?' om '+pnTime(p[4]):''); cls=' done'; }
+  [['pnBar',''],['pnBar2',' big']].forEach(function(x){ var e=$(x[0]); e.textContent=txt; e.className='pn'+x[1]+(txt?' show':'')+cls; }); }
+function pnAdd(){ var v=$('tdIn').value.replace(/^\s+|\s+$/g,''); if(!v){ toast('Typ eerst wat je nodig hebt'); return; } $('tdIn').value=''; $('tdIn').blur(); resetIdle();
+  (DEMO? Promise.resolve() : api('POST','manager/flow/flowcardaction/homey:app:app.picnic/homey:app:app.picnic:add_product/run',{args:{product:v}}))
+    .then(function(){ toast('🛒 '+v+' in je Picnic-mandje'); }).catch(function(e){ showErr('Picnic: '+e.message); }); }
+tap($('tdPn'),pnAdd);
+
 /* ---------- klimaat ---------- */
 var MODES=[['heat','🔥','Verwarmen','verwarmt'],['cool','❄️','Koelen','koelt'],['dry','💧','Drogen','droogt'],['fan','🌀','Ventileren','ventileert'],['auto','⟳','Auto','auto']];
 var FANS=[['silent','Stil'],['low','Laag'],['medium','Midden'],['high','Hoog'],['full','Max'],['auto','Auto']];
@@ -1728,7 +1753,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v45';
+var VERSION='2026-11-28-v46';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
@@ -1745,7 +1770,7 @@ function demoApi(method,path){
   if(path.indexOf('moods')>=0) return {m1:{name:'Verguld'},m2:{name:'Oosters'}};
   if(path.indexOf('advancedflow')>=0) return {f1:{name:CFG.cookFlow},f2:{name:CFG.nightFlow},f3:{name:CFG.allOffFlow},f4:{name:CFG.garlandOnFlow},f5:{name:CFG.garlandOffFlow}};
   if(/logic\/variable\/[^\/]+$/.test(path)) return {value:false};
-  if(path.indexOf('logic')>=0) return {v1:{name:'Deurbel',value:false},v2:{name:'Giorgio schatting',value:83.4},v3:{name:'Giorgio limiet',value:90},v4:{name:'Giorgio limiet aan',value:false},v5:{name:'Giorgio vol laden',value:false},v6:{name:'Alarm status',value:(location.search.indexOf('aan')>0?'aan':'uit')}};
+  if(path.indexOf('logic')>=0) return {v1:{name:'Deurbel',value:false},v2:{name:'Giorgio schatting',value:83.4},v3:{name:'Giorgio limiet',value:90},v4:{name:'Giorgio limiet aan',value:false},v5:{name:'Giorgio vol laden',value:false},v6:{name:'Alarm status',value:(location.search.indexOf('aan')>0?'aan':'uit')},v7:{name:'Picnic status',value:'bekend|'+new Date(Date.now()+86400000).toISOString().slice(0,10)+'|17:20|17:40|'}};
   if(path.indexOf('users')>=0) return {a:{name:'Jessica Van Houte',present:false,role:'user'},b:{name:'Dennis Verstraate',present:true,role:'owner'}};
   if(path.indexOf('devices')>=0){
     var D={}, n=0;
