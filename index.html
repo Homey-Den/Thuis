@@ -820,7 +820,7 @@ function toggleGarland(){
   renderActs();
   triggerFlow(on?CFG.garlandOffFlow:CFG.garlandOnFlow, on?'Lampjes voortuin uit':'Lampjes voortuin aan');
 }
-function lightScene(){ var on=0; each(S.devs,function(d){ if(isLamp(d) && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) on++; });
+function lightScene(){ var on=0; each(S.devices,function(d){ if(isLamp(d) && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) on++; });
   var st=varVal('Verlichting stand');
   if(st==='kook' || (st===null && cookPrev())) return 'kook';
   if(st==='nacht') return 'nacht';
@@ -1810,7 +1810,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v51';
+var VERSION='2026-11-28-v52';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
