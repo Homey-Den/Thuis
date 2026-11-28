@@ -68,9 +68,14 @@
   .act .i{font-size:18px;margin-right:6px;line-height:1;}
   .act svg{margin-right:6px;flex:none;}
   .act .dot{width:12px;height:12px;border-radius:6px;margin-right:8px;flex:none;}
-  .act.cook{background:linear-gradient(90deg,#2b5876,#4e4376);}
+  .act.cook{background:var(--card2);}
   .act.cook.on{background:linear-gradient(90deg,#e0a43a,#c8692b);color:#1a1300;}
-  .act.night{background:linear-gradient(90deg,#3a2a5c,#5c2a3a);}
+  .act.night{background:var(--card2);} .act.night.on{background:linear-gradient(90deg,#4a3a8c,#8c3a5a);color:#fff;}
+  .acts4 .act{position:relative;border:2px solid transparent;}
+  .acts4 .act.on{border-color:rgba(255,255,255,.55);}
+  .acts4 .act.on:after{content:'';position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:4px;background:#fff;}
+  .act.mood.on{background:linear-gradient(90deg,#e8b04a,#d98a2b);color:#1a1300;}
+  .act.off.on{background:#3a4150;color:#fff;}
   .act.lamp.on{background:linear-gradient(90deg,#4a3a17,#6a4a17);color:#ffe3a3;}
   .act.off{color:var(--mut);}
 
@@ -433,7 +438,7 @@
       <div class="acts acts4">
         <div class="act cook" id="cook"><span class="i">🍳</span>Kookmodus</div>
         <div class="act night" id="night"><span class="i">🌙</span>Nachtstand</div>
-        <div class="act" data-mood="Verguld" data-lbl="Aan"><span class="dot" style="background:#e8b04a"></span>Aan</div>
+        <div class="act mood" id="lAan" data-mood="Verguld" data-lbl="Aan"><span class="dot" style="background:#e8b04a"></span>Aan</div>
         <div class="act off" id="alloff"><svg width="16" height="16" viewBox="0 0 24 24" style="margin-right:6px"><path d="M12 3v9" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Uit</div>
       </div>
     </div>
@@ -780,20 +785,21 @@ function triggerFlow(name,msg){
 function setMood(name,lbl){
   var id=null; each(S.moods,function(m,k){ if(m.name===name) id=k; });
   if(!id){ showErr('Mood "'+name+'" niet gevonden'); return; }
-  store.set('kookPrev',''); renderActs(); toast(lbl==='Aan'?'Verlichting aan':name+' aan');
+  store.set('kookPrev',''); setStand('aan'); toast(lbl==='Aan'?'Verlichting aan':name+' aan');
   api('POST','manager/moods/mood/'+id+'/set').then(function(){ setTimeout(loadLive,1200); }).catch(function(e){ showErr(e.message); });
 }
 var COOK_CAPS=['light_mode','light_hue','light_saturation','light_temperature','dim','onoff'];
 function cookPrev(){ try{ var p=JSON.parse(store.get('kookPrev')||'null'); if(p && Date.now()-p.t < 8*3600000) return p; }catch(e){} return null; }
 function toggleCook(){
   var prev=cookPrev();
-  if(!prev){
+  if(lightScene()==='kook' && !prev){ setStand('aan'); toast('Kookmodus uit'); return; }
+  if(lightScene()!=='kook'){
     var snap={t:Date.now(),lamps:{}};
     lightsIn(CFG.cookZone).forEach(function(d){ var st={}; COOK_CAPS.forEach(function(c){ var v=cap(d,c); if(v!==null) st[c]=v; }); snap.lamps[d.id]=st; });
-    store.set('kookPrev',JSON.stringify(snap)); renderActs();
+    store.set('kookPrev',JSON.stringify(snap)); setStand('kook');
     triggerFlow(CFG.cookFlow,'Kookmodus aan');
   } else {
-    store.set('kookPrev',''); renderActs(); toast('Keuken terug naar vorige stand');
+    store.set('kookPrev',''); setStand('aan'); toast('Keuken terug naar vorige stand');
     var p=[];
     each(prev.lamps,function(st,id){
       if(st.onoff===false){ p.push(setCap(id,'onoff',false)); return; }
@@ -816,9 +822,16 @@ function toggleGarland(){
   renderActs();
   triggerFlow(on?CFG.garlandOffFlow:CFG.garlandOnFlow, on?'Lampjes voortuin uit':'Lampjes voortuin aan');
 }
+function lightScene(){ var on=0; each(S.devs,function(d){ if(isLamp(d) && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) on++; });
+  var st=varVal('Verlichting stand');
+  if(st==='kook' || (st===null && cookPrev())) return 'kook';
+  if(st==='nacht') return 'nacht';
+  return on? 'aan' : 'uit'; }
+function setStand(v){ var o=varObj('Verlichting stand'); if(!o) return; o.value=v; renderActs(); if(!DEMO) api('PUT','manager/logic/variable/'+o.id,{value:v}).catch(function(){}); }
 function renderActs(){
-  var p=cookPrev(), c=$('cook');
+  var sc=lightScene(), p=sc==='kook', c=$('cook');
   c.className='act cook'+(p?' on':'');
+  $('night').className='act night'+(sc==='nacht'?' on':''); $('lAan').className='act mood'+(sc==='aan'?' on':''); $('alloff').className='act off'+(sc==='uit'?' on':'');
   c.innerHTML='<span class="i">🍳</span>'+(p?'Kookmodus uit':'Kookmodus');
   if($('garland')) $('garland').className='act lamp'+(cap(byName(CFG.garland),'onoff')?' on':'');
 }
@@ -837,7 +850,7 @@ function renderLightTop(){
   $('lTop').innerHTML=h;
   Array.prototype.forEach.call($('lTop').querySelectorAll('[data-m]'),function(el){ tap(el,function(){ setMood(el.getAttribute('data-m')); setTimeout(renderLights,1500); }); });
   tap($('lTop').querySelector('[data-f=cook]'),toggleCook);
-  tap($('lTop').querySelector('[data-f=night]'),function(){ store.set('kookPrev',''); renderActs(); triggerFlow(CFG.nightFlow,'Nachtstand'); });
+  tap($('lTop').querySelector('[data-f=night]'),function(){ store.set('kookPrev',''); setStand('nacht'); triggerFlow(CFG.nightFlow,'Nachtstand'); });
   tap($('lTop').querySelector('[data-f=off]'),function(){ store.set('kookPrev',''); renderActs(); triggerFlow(CFG.allOffFlow,'Alle lampen uit'); });
 }
 var LG={};
@@ -1323,7 +1336,7 @@ function pollAlarm(){
     var s=(a&&a.value)||'';
     if(s && s!==alarmOn) showAlarm(s); else if(!s && alarmOn) hideAlarm();
     if(st) armState(String(st.value||'uit'));
-    renderPicnic();
+    renderPicnic(); renderActs();
   }).catch(function(){}).then(function(){ alBusy=false; });
 }
 /* in-/uitschakelen: status uit | vertrek | aan | binnenkomst */
@@ -1389,8 +1402,8 @@ tap($('sSave'),function(){
 
 /* ---------- knoppen ---------- */
 tap($('cook'),toggleCook);
-tap($('night'),function(){ store.set('kookPrev',''); renderActs(); triggerFlow(CFG.nightFlow,'Nachtstand'); });
-tap($('alloff'),function(){ store.set('kookPrev',''); renderActs(); triggerFlow(CFG.allOffFlow,'Alle lampen uit'); });
+tap($('night'),function(){ store.set('kookPrev',''); setStand('nacht'); triggerFlow(CFG.nightFlow,'Nachtstand'); });
+tap($('alloff'),function(){ store.set('kookPrev',''); setStand('uit'); triggerFlow(CFG.allOffFlow,'Alle lampen uit'); });
 if($('garland')) tap($('garland'),toggleGarland);
 Array.prototype.forEach.call(document.querySelectorAll('[data-mood]'),function(el){ tap(el,function(){ setMood(el.getAttribute('data-mood'),el.getAttribute('data-lbl')); }); });
 Array.prototype.forEach.call(document.querySelectorAll('[data-rt]'),function(el){ var r=CFG.routines[+el.getAttribute('data-rt')];
@@ -1799,7 +1812,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v47';
+var VERSION='2026-11-28-v49';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
@@ -1816,7 +1829,7 @@ function demoApi(method,path){
   if(path.indexOf('moods')>=0) return {m1:{name:'Verguld'},m2:{name:'Oosters'}};
   if(path.indexOf('advancedflow')>=0) return {f1:{name:CFG.cookFlow},f2:{name:CFG.nightFlow},f3:{name:CFG.allOffFlow},f4:{name:CFG.garlandOnFlow},f5:{name:CFG.garlandOffFlow}};
   if(/logic\/variable\/[^\/]+$/.test(path)) return {value:false};
-  if(path.indexOf('logic')>=0) return {v1:{name:'Deurbel',value:false},v2:{name:'Giorgio schatting',value:83.4},v3:{name:'Giorgio limiet',value:90},v4:{name:'Giorgio limiet aan',value:false},v5:{name:'Giorgio vol laden',value:false},v6:{name:'Alarm status',value:(location.search.indexOf('aan')>0?'aan':'uit')},v7:{name:'Picnic status',value:'bekend|'+new Date(Date.now()+86400000).toISOString().slice(0,10)+'|17:20|17:40|'}};
+  if(path.indexOf('logic')>=0) return {v1:{name:'Deurbel',value:false},v2:{name:'Giorgio schatting',value:83.4},v3:{name:'Giorgio limiet',value:90},v4:{name:'Giorgio limiet aan',value:false},v5:{name:'Giorgio vol laden',value:false},v6:{name:'Alarm status',value:(location.search.indexOf('aan')>0?'aan':'uit')},v8:{name:'Verlichting stand',value:'aan'},v7:{name:'Picnic status',value:'bekend|'+new Date(Date.now()+86400000).toISOString().slice(0,10)+'|17:20|17:40|'}};
   if(path.indexOf('users')>=0) return {a:{name:'Jessica Van Houte',present:false,role:'user'},b:{name:'Dennis Verstraate',present:true,role:'owner'}};
   if(path.indexOf('devices')>=0){
     var D={}, n=0;
