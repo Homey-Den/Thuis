@@ -798,7 +798,8 @@ function toggleCook(){
     store.set('kookPrev',JSON.stringify(snap)); setStand('kook');
     triggerFlow(CFG.cookFlow,'Kookmodus aan');
   } else {
-    store.set('kookPrev',''); setStand('aan'); toast('Keuken terug naar vorige stand');
+    var kz=zoneId(CFG.cookZone), willOn=false; each(prev.lamps,function(st){ if(st.onoff) willOn=true; }); each(S.devices,function(d){ if(inLamp(d) && d.zone!==kz && cap(d,'onoff')===true) willOn=true; });
+    store.set('kookPrev',''); setStand(willOn?'aan':'uit'); toast('Keuken terug naar vorige stand');
     var p=[];
     each(prev.lamps,function(st,id){
       if(st.onoff===false){ p.push(setCap(id,'onoff',false)); return; }
@@ -821,7 +822,8 @@ function toggleGarland(){
   renderActs();
   triggerFlow(on?CFG.garlandOffFlow:CFG.garlandOnFlow, on?'Lampjes voortuin uit':'Lampjes voortuin aan');
 }
-function lightScene(){ var on=0; each(S.devices,function(d){ if(isLamp(d) && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) on++; });
+function inLamp(d){ if(!isLamp(d) || /flood|kerst|lampjes|veranda/i.test(d.name)) return false; var z=S.zones&&S.zones[d.zone]; return !(z && /tuin|terras|voortuin|buiten/i.test(z.name)); }
+function lightScene(){ var on=0; each(S.devices,function(d){ if(inLamp(d) && cap(d,'onoff')===true) on++; });
   var st=varVal('Verlichting stand');
   if(Date.now()<standLock) st=standSeen; else if(st!==standSeen){ standSeen=st; standT=Date.now(); }
   if(st==='kook' || (st===null && cookPrev())) return 'kook';
@@ -832,7 +834,7 @@ var standSeen=null, standT=0, standLock=0;
 function setStand(v){ var o=varObj('Verlichting stand'); if(!o) return; o.value=v; standSeen=v; standT=Date.now(); standLock=Date.now()+6000; renderActs(); if(!DEMO) api('PUT','manager/logic/variable/'+o.id,{value:v}).catch(function(){}); }
 function renderActs(){
   var sc=lightScene(), p=sc==='kook', c=$('cook');
-  var kz=zoneId(CFG.cookZone), other=0; each(S.devices,function(d){ if(isLamp(d) && d.zone!==kz && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) other++; });
+  var kz=zoneId(CFG.cookZone), other=0; each(S.devices,function(d){ if(inLamp(d) && d.zone!==kz && cap(d,'onoff')===true) other++; });
   var aanOn= sc==='aan' || (p && other>0);
   c.className='act cook'+(p?' on':'');
   $('night').className='act night'+(sc==='nacht'?' on':''); $('lAan').className='act mood'+(aanOn?' on':''); $('alloff').className='act off'+(sc==='uit'?' on':'');
@@ -1816,7 +1818,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v55';
+var VERSION='2026-11-28-v56';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
