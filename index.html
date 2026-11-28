@@ -822,10 +822,13 @@ function toggleGarland(){
 }
 function lightScene(){ var on=0; each(S.devices,function(d){ if(isLamp(d) && !/tuin|flood|kerst|terras|lampjes/i.test(d.name) && cap(d,'onoff')===true) on++; });
   var st=varVal('Verlichting stand');
+  if(Date.now()<standLock) st=standSeen; else if(st!==standSeen){ standSeen=st; standT=Date.now(); }
   if(st==='kook' || (st===null && cookPrev())) return 'kook';
   if(st==='nacht') return 'nacht';
+  if((st==='aan'||st==='uit') && Date.now()-standT<45000) return st;   // lampen hebben even nodig om te schakelen
   return on? 'aan' : 'uit'; }
-function setStand(v){ var o=varObj('Verlichting stand'); if(!o) return; o.value=v; renderActs(); if(!DEMO) api('PUT','manager/logic/variable/'+o.id,{value:v}).catch(function(){}); }
+var standSeen=null, standT=0, standLock=0;
+function setStand(v){ var o=varObj('Verlichting stand'); if(!o) return; o.value=v; standSeen=v; standT=Date.now(); standLock=Date.now()+6000; renderActs(); if(!DEMO) api('PUT','manager/logic/variable/'+o.id,{value:v}).catch(function(){}); }
 function renderActs(){
   var sc=lightScene(), p=sc==='kook', c=$('cook');
   c.className='act cook'+(p?' on':'');
@@ -1810,7 +1813,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v52';
+var VERSION='2026-11-28-v53';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
