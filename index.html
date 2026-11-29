@@ -296,6 +296,12 @@
   .dy .tt{width:76px;} .dy .tt b{font-weight:600;} .dy .tt span{color:var(--mut);}
   .dy .rn{color:#5ac8fa;font-size:12px;width:56px;white-space:nowrap;} .dy .wd{color:var(--mut);font-size:12px;flex:1;text-align:right;white-space:nowrap;}
   .dy .n,.dy .tt{white-space:nowrap;}
+  .wsun{font-size:14px;color:var(--mut);margin-top:3px;} .wsun b{color:var(--txt);font-weight:600;margin-right:14px;}
+  .wind{display:grid;grid-template-columns:34px repeat(8,minmax(0,1fr));grid-gap:3px;font-size:11px;}
+  .wind .h{color:var(--mut);text-align:center;} .wind .d{color:var(--mut);display:flex;align-items:center;font-size:12px;}
+  .wind .c{border-radius:6px;text-align:center;padding:3px 0 2px;color:#fff;line-height:1.1;}
+  .wind .c b{display:block;font-size:15px;font-weight:700;} .wind .c small{font-size:10px;opacity:.9;}
+  .wind .c i{font-style:normal;display:block;font-size:10px;opacity:.85;}
   .radar{width:340px;height:340px;border-radius:14px;overflow:hidden;background:#000;}
   .radar img{width:100%;height:100%;display:block;object-fit:cover;}
   .wnote{font-size:12px;color:var(--mut);margin-top:6px;}
@@ -586,7 +592,7 @@
 
 <!-- weersverwachting -->
 <div class="ov" id="wxOv"><div class="panel wpanel">
-  <div class="hd"><h2>Weer · Koudekerke</h2><div class="x" id="wxClose">Sluiten</div></div>
+  <div class="hd"><div><h2>Weer · Koudekerke</h2><div class="wsun" id="wSun"></div></div><div class="x" id="wxClose">Sluiten</div></div>
   <div class="wbody">
     <div class="wleft">
       <div class="wsec">Komende 12 uur</div>
@@ -598,6 +604,8 @@
       <div class="wsec">Buienradar</div>
       <div class="radar"><img id="wRadar" alt=""></div>
       <div class="wnote">Neerslag afgelopen uur + verwachting · bron Buienradar</div>
+      <div class="wsec" style="margin-top:12px">Wind komende 3 dagen · Bft <span style="float:right;text-transform:none;letter-spacing:0">wind / vlagen</span></div>
+      <div class="wind" id="wWind"></div>
     </div>
   </div>
 </div></div>
@@ -652,7 +660,7 @@
 /* ---------- configuratie ---------- */
 var CFG = {
   host: 'https://192-168-1-66.homey.homeylocal.com',
-  lat: 51.55, wxLat: 51.484, wxLon: 3.554,
+  lat: 51.55, wxLat: 51.484, wxLon: 3.554, beachLat: 51.4935, beachLon: 3.516,
   radarUrl: 'https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=340&width=340&renderBackground=True&renderBranding=False&renderText=True', lon: 3.67,
   cookFlow: 'Keuken - Kookmodus',
   cookZone: 'Keuken',
@@ -1592,10 +1600,37 @@ function openWx(){
   if(DEMO){ renderWx(demoWx()); return; }
   var u='https://api.open-meteo.com/v1/forecast?latitude='+CFG.wxLat+'&longitude='+CFG.wxLon+
     '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day&forecast_hours=13'+
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant'+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset'+
     '&forecast_days=14&timezone=Europe%2FAmsterdam';
   fetch(u).then(function(r){ return r.json(); }).then(renderWx).catch(function(e){ $('wHrs').innerHTML='<div>Weer ophalen mislukt</div>'; });
+  $('wWind').innerHTML='<div class="h" style="grid-column:1/-1">Laden…</div>';
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+CFG.beachLat+'&longitude='+CFG.beachLon+'&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&models=knmi_seamless&forecast_days=3&timezone=Europe%2FAmsterdam')
+    .then(function(r){ return r.json(); }).then(renderWind).catch(function(){ $('wWind').innerHTML='<div class="h" style="grid-column:1/-1">Wind ophalen mislukt</div>'; });
+  fetch('https://marine-api.open-meteo.com/v1/marine?latitude='+CFG.beachLat+'&longitude='+CFG.beachLon+'&minutely_15=sea_level_height_msl&forecast_days=2&timezone=Europe%2FAmsterdam')
+    .then(function(r){ return r.json(); }).then(function(m){ WX.lw=lowWaters(m); renderSun(); }).catch(function(){});
 }
+var WX={sun:null,lw:null};
+var BFT=[1,6,12,20,29,39,50,62,75,89,103,118], BCOL=['#3a4250','#3a4250','#3a4a5c','#2e7d6a','#3a9a4a','#b3a42a','#d9822b','#d2452b','#b0307a','#8a2b9a','#6a2bb0','#4a2bb0','#2b2bb0'];
+function bft(k){ var b=0; while(b<BFT.length && k>=BFT[b]) b++; return b; }
+function renderWind(w){ var H=w.hourly, h='<div></div>', hrs=[0,3,6,9,12,15,18,21];
+  hrs.forEach(function(x){ h+='<div class="h">'+pad(x)+'</div>'; });
+  var days={}; H.time.forEach(function(t,i){ var d=t.slice(0,10), hr=+t.slice(11,13); if(hr%3) return; (days[d]=days[d]||{})[hr]=i; });
+  Object.keys(days).sort().slice(0,3).forEach(function(d,k){ var dt=new Date(d+'T12:00:00');
+    h+='<div class="d">'+DAYS[dt.getDay()].slice(0,2)+'</div>';
+    hrs.forEach(function(x){ var i=days[d][x]; if(i===undefined){ h+='<div></div>'; return; }
+      var ws=H.wind_speed_10m[i], wg=H.wind_gusts_10m[i], b=bft(ws), g=bft(wg), past=new Date(H.time[i]).getTime()+3*3600000<Date.now();
+      h+='<div class="c" style="background:'+BCOL[b]+(past?';opacity:.35':'')+'"><i>'+compass(H.wind_direction_10m[i])+'</i><b>'+b+'</b><small>'+g+'</small></div>'; }); });
+  $('wWind').innerHTML=h; }
+function lowWaters(m){ var M=m.minutely_15||{}, t=M.time||[], v=M.sea_level_height_msl||[], out=[];
+  for(var i=1;i<v.length-1;i++){ if(v[i]===null||v[i-1]===null||v[i+1]===null) continue;
+    if(v[i]<v[i-1] && v[i]<=v[i+1]){ var den=v[i-1]-2*v[i]+v[i+1], off= den? 0.5*(v[i-1]-v[i+1])/den : 0;
+      out.push(new Date(new Date(t[i]).getTime()+off*15*60000)); } }
+  return out; }
+function renderSun(){ var h='', D=WX.sun;
+  if(D){ h+='<b>🌅 '+D[0]+'</b><b>🌇 '+D[1]+'</b>'; }
+  if(WX.lw){ var today=new Date().toDateString(), l=WX.lw.filter(function(d){ return d.toDateString()===today; });
+    if(l.length) h+='<b>🌊 Laagwater Dishoek '+l.map(function(d){ return '≈'+pad(d.getHours())+':'+pad(d.getMinutes()); }).join(' · ')+'</b>'; }
+  $('wSun').innerHTML=h; }
 function closeWx(){ $('wxOv').className='ov'; $('wRadar').src=''; clearTimeout(wxTimer); }
 function renderWx(w){
   var H=w.hourly, h='', now=Date.now();
@@ -1620,11 +1655,18 @@ function renderWx(w){
       '<span class="wd">'+compass(D.wind_direction_10m_dominant[k])+' '+Math.round(D.wind_speed_10m_max[k])+'</span></div>';
   });
   $('wDays').innerHTML=d;
+  if(D.sunrise && D.sunrise[0]) WX.sun=[D.sunrise[0].slice(11,16), D.sunset[0].slice(11,16)]; renderSun();
 }
 function demoWx(){ var t0=new Date(); t0.setMinutes(0,0,0); var H={time:[],temperature_2m:[],precipitation_probability:[],precipitation:[],weather_code:[],wind_speed_10m:[],is_day:[]};
   for(var i=0;i<13;i++){ var tt=new Date(t0.getTime()+i*3600000); H.time.push(tt.toISOString()); H.temperature_2m.push(3+Math.sin(i/3)*2); H.precipitation_probability.push([10,20,60,80,40,10,0,0,30,50,20,0,0][i]); H.precipitation.push([0,0,0.4,1.2,0.2,0,0,0,0,0.3,0,0,0][i]); H.weather_code.push([3,3,61,63,80,2,1,0,2,61,3,2,1][i]); H.wind_speed_10m.push(20); H.is_day.push(tt.getHours()>7&&tt.getHours()<17?1:0); }
   var D={time:[],weather_code:[],temperature_2m_max:[],temperature_2m_min:[],precipitation_sum:[],precipitation_probability_max:[],wind_speed_10m_max:[],wind_direction_10m_dominant:[]};
   for(var k=0;k<14;k++){ var dd=new Date(Date.now()+k*86400000); D.time.push(dd.getFullYear()+'-'+pad(dd.getMonth()+1)+'-'+pad(dd.getDate())); D.weather_code.push([3,61,2,80,0,1,63,3,2,61,0,1,3,80][k]); D.temperature_2m_max.push(5+k%4); D.temperature_2m_min.push(1+k%3); D.precipitation_sum.push([0,4.2,0,2.1,0,0,6,0.2,0,3,0,0,0,1.5][k]); D.precipitation_probability_max.push(50); D.wind_speed_10m_max.push(20+k*2); D.wind_direction_10m_dominant.push(k*40); }
+  D.sunrise=[]; D.sunset=[]; D.time.forEach(function(t){ D.sunrise.push(t+'T08:26'); D.sunset.push(t+'T16:41'); });
+  var lw=new Date(); lw.setHours(10,4,0,0); var lw2=new Date(); lw2.setHours(22,31,0,0); WX.lw=[lw,lw2];
+  setTimeout(function(){ var W={time:[],wind_speed_10m:[],wind_gusts_10m:[],wind_direction_10m:[]}, t0=new Date(); t0.setHours(0,0,0,0);
+    for(var i=0;i<72;i++){ var tt=new Date(t0.getTime()+i*3600000); W.time.push(tt.getFullYear()+'-'+pad(tt.getMonth()+1)+'-'+pad(tt.getDate())+'T'+pad(tt.getHours())+':00');
+      var w=18+14*Math.sin(i/9); W.wind_speed_10m.push(w); W.wind_gusts_10m.push(w*1.5); W.wind_direction_10m.push(200+i*2); }
+    renderWind({hourly:W}); },50);
   return {hourly:H,daily:D}; }
 
 /* ---------- taken (todoist via homeyscript) ---------- */
@@ -1818,7 +1860,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-28-v56';
+var VERSION='2026-11-29-v57';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
