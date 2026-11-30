@@ -62,7 +62,8 @@
 
   /* knoppen */
   .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;}
-  .acts.acts4{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .acts.acts4{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:6px;}
+  .acts4 .act{height:46px;font-size:15px;padding:0 4px;} .acts4 .act .i{margin-right:5px;}
   .act{background:var(--card2);border-radius:13px;height:48px;overflow:hidden;display:flex;align-items:center;justify-content:center;
     font-size:14px;font-weight:600;line-height:1.15;text-align:center;padding:0 6px;}
   .act .i{font-size:18px;margin-right:6px;line-height:1;}
@@ -484,8 +485,8 @@
     <div class="card">
       <div class="lbl" id="lightHead"><span>Verlichting</span><span>alle lampen ›</span></div>
       <div class="acts acts4">
-        <div class="act cook" id="cook"><span class="i">🍳</span>Kookmodus</div>
-        <div class="act night" id="night"><span class="i">🌙</span>Nachtstand</div>
+        <div class="act cook" id="cook"><span class="i">🍳</span>Koken</div>
+        <div class="act night" id="night"><span class="i">🌙</span>Nacht</div>
         <div class="act mood" id="lAan" data-mood="Verguld" data-lbl="Aan"><span class="dot" style="background:#e8b04a"></span>Aan</div>
         <div class="act off" id="alloff"><svg width="16" height="16" viewBox="0 0 24 24" style="margin-right:6px"><path d="M12 3v9" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Uit</div>
       </div>
@@ -899,7 +900,7 @@ function renderActs(){
   var aanOn= sc==='aan' || (p && other>0);
   c.className='act cook'+(p?' on':'');
   $('night').className='act night'+(sc==='nacht'?' on':''); $('lAan').className='act mood'+(aanOn?' on':''); $('alloff').className='act off'+(sc==='uit'?' on':'');
-  c.innerHTML='<span class="i">🍳</span>'+(p?'Kookmodus uit':'Kookmodus');
+  c.innerHTML='<span class="i">🍳</span>Koken';
   if($('garland')) $('garland').className='act lamp'+(cap(byName(CFG.garland),'onoff')?' on':'');
 }
 
@@ -2056,7 +2057,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-30-v63';
+var VERSION='2026-11-30-v64';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
