@@ -62,8 +62,9 @@
 
   /* knoppen */
   .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;}
-  .acts.acts4{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:6px;}
-  .acts4 .act{height:46px;font-size:15px;padding:0 4px;} .acts4 .act .i{margin-right:5px;}
+  .acts.acts4{grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:6px;}
+  .bdb{background:#4a2440;border-radius:10px;padding:7px 10px;font-size:14px;margin:2px 0 6px;color:#ffd6ee;}
+  .acts4 .act{height:40px;font-size:15px;padding:0 4px;} .acts4 .act .i{margin-right:5px;}
   .act{background:var(--card2);border-radius:13px;height:48px;overflow:hidden;display:flex;align-items:center;justify-content:center;
     font-size:14px;font-weight:600;line-height:1.15;text-align:center;padding:0 6px;}
   .act .i{font-size:18px;margin-right:6px;line-height:1;}
@@ -113,7 +114,7 @@
   .erow span{color:var(--mut);} .erow b{font-weight:600;text-align:right;}
   .price{display:inline-block;padding:2px 8px;border-radius:8px;font-weight:600;}
   .price.lo{background:#1f4d33;color:#7ff0a8;} .price.mid{background:#4d421f;color:#f5d67f;} .price.hi{background:#4d1f1f;color:#ff9b9b;}
-  .chart{display:flex;align-items:flex-end;height:92px;overflow:hidden;margin:14px 0 6px;}
+  .chart{display:flex;align-items:flex-end;height:76px;overflow:hidden;margin:10px 0 6px;}
   .bar{flex:1 1 0;min-width:0;margin:0 2px;text-align:center;font-size:10px;color:var(--mut);}
   .bar i{display:block;border-radius:4px 4px 2px 2px;margin-bottom:4px;}
   .bar.now{color:var(--txt);font-weight:700;}
@@ -412,7 +413,7 @@
   .toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#22303f;padding:8px 16px;border-radius:10px;font-size:14px;display:none;z-index:20;}
 
   /* giorgio */
-  .carimg{position:relative;height:108px;margin:2px 0 4px;}
+  .carimg{position:relative;height:84px;margin:0 0 2px;}
   .carimg img{width:100%;height:100%;object-fit:contain;display:block;}
   .hvb{position:absolute;left:0;right:0;top:50%;margin-top:-17px;background:rgba(22,101,52,.94);border:1px solid #2fbf68;border-radius:10px;
     padding:7px 8px;font-size:13px;font-weight:600;text-align:center;display:none;}
@@ -489,21 +490,13 @@
       <div class="lbl"><span>Voordeur</span><span>tik voor live ›</span></div>
       <div class="cam" id="camBox"><img id="camImg" alt=""><div class="tag">Live</div></div>
     </div>
-    <div class="card">
-      <div class="lbl" id="lightHead"><span>Verlichting</span><span>alle lampen ›</span></div>
-      <div class="acts acts4">
-        <div class="act cook" id="cook"><span class="i">🍳</span>Koken</div>
-        <div class="act night" id="night"><span class="i">🌙</span>Nacht</div>
-        <div class="act mood" id="lAan" data-mood="Verguld" data-lbl="Aan"><span class="dot" style="background:#e8b04a"></span>Aan</div>
-        <div class="act off" id="alloff"><svg width="16" height="16" viewBox="0 0 24 24" style="margin-right:6px"><path d="M12 3v9" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Uit</div>
-      </div>
-    </div>
-    <div class="card" id="todoCard">
+    <div class="card grow" id="todoCard">
       <div class="lbl">Taken <span style="float:right" id="todoN">meer ›</span></div>
       <div class="pn" id="pnBar"></div>
+      <div id="bdBar"></div>
       <div id="todoTile"><div class="tdm">Laden…</div></div>
     </div>
-    <div class="card grow">
+    <div class="card">
       <div class="lbl" id="mHead"><span id="mZone">Muziek · keuken</span><span>alle spelers ›</span></div>
       <div class="music" id="musicTile">
         <div class="art" id="mArt">♪</div>
@@ -519,7 +512,7 @@
 
   <!-- rechts -->
   <div class="col">
-    <div class="card grow" id="eCard">
+    <div class="card" id="eCard">
       <div class="lbl">Energie <span style="float:right">apparaten ›</span></div>
       <div class="pw" id="pw">-- W</div>
       <div class="pnow" id="pNow">--</div>
@@ -529,8 +522,16 @@
       <div class="sep"></div>
       <div class="erow"><span>Stroom vandaag</span><b id="eDay">--</b></div>
       <div class="erow"><span>Gas vandaag</span><b id="gDay">--</b></div>
-      <div class="sep"></div>
-      <div class="erow"><span>Laadpaal</span><b id="ev">--</b></div>
+      <b id="ev" style="display:none"></b>
+    </div>
+    <div class="card" id="lightCard">
+      <div class="lbl" id="lightHead"><span>Verlichting</span><span>alle lampen ›</span></div>
+      <div class="acts acts4">
+        <div class="act cook" id="cook"><span class="i">🍳</span>Koken</div>
+        <div class="act night" id="night"><span class="i">🌙</span>Nacht</div>
+        <div class="act mood" id="lAan" data-mood="Verguld" data-lbl="Aan"><span class="dot" style="background:#e8b04a"></span>Aan</div>
+        <div class="act off" id="alloff"><svg width="16" height="16" viewBox="0 0 24 24" style="margin-right:6px"><path d="M12 3v9" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0" stroke="#8a90a0" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Uit</div>
+      </div>
     </div>
     <div class="card" id="carCard">
       <div class="lbl"><span id="carName">Giorgio</span><span>meer ›</span></div>
@@ -739,7 +740,7 @@ var CFG = {
   aircos: [['Airco woonkamer','Temp Woonkamer','Woonkamer'],['Airco slaapkamer','Temp Slaapkamer','Slaapkamer']],
   secA: ['Contact voordeur','Contact achterdeur','Contact schuifpui','Contact deur bijkeuken-garage','Contact garagedeur','Beweging keuken'],
   secB: ['Beweging tuin','voordeur','Contact schuurdeur','Rookmelder overloop'],
-  p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 3,
+  p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 6,
   robot: 'Jacqueline', robotKitchenRooms: 'keuken,washok', routines: [['Stofzuigen, dan dweilen','Alles'],['Keuken dweil','Keuken'],['Woonkamer','Woonkamer'],['Begaande grond','Begane grond']],
   musicZone: 'Keuken',
   motion: 'Beweging keuken',
@@ -1162,13 +1163,18 @@ function groupOf(d){ // alle Sonos-spelers in dezelfde groep (incl. d zelf)
   return out.length?out:[d];
 }
 function groupVol(list){ var s=0,n=0; list.forEach(function(o){ var v=cap(o,'volume_set'); if(v!==null){ s+=v; n++; } }); return n? s/n : null; }
+var ART={};
 function renderMusic(){
   var d=musicDev();
   if(!d){ $('mText').innerHTML='<b>Sonos keuken niet gevonden</b>'; return; }
   var tr=trackOf(d), pl=cap(d,'speaker_playing'), u=artUrl(d);
   $('mText').innerHTML='<b>'+esc(tr.t)+'</b><span>'+esc(tr.a)+'</span>';
-  $('mArt').style.backgroundImage= (u && pl!==false && tr.a) ? 'url("'+u+'")' : '';
-  $('mArt').textContent= (u && tr.a) ? '' : '♪';
+  var viaHomey=cap(d,'speaker_artist')==='Homey', isRadio=viaHomey||!cap(d,'speaker_album');
+  if(viaHomey) u=null;
+  if(u && ART[u]===undefined){ ART[u]=null; var im=new Image(); im.onload=function(){ ART[u]= im.width>2; renderMusic(); }; im.onerror=function(){ ART[u]=false; renderMusic(); }; im.src=u; }
+  var ok= u && ART[u]===true && pl!==false && tr.a;
+  $('mArt').style.backgroundImage= ok ? 'url("'+u+'")' : '';
+  $('mArt').textContent= ok ? '' : (isRadio?'📻':'♪');
   $('mPlay').innerHTML= pl? PAUSE : PLAY;
   var sh=cap(d,'speaker_shuffle'), radio=!cap(d,'speaker_album');
   $('mShuf').style.display= (has(d,'speaker_shuffle') && !radio) ? '' : 'none';
@@ -1900,7 +1906,8 @@ function tdRow(t,big){ var du=tdDue(t), done=!!TD.done[t.id];
   return '<div class="td'+(done?' done':'')+(big&&t.par?' sub':'')+(t.b?' bd':'')+'" data-id="'+esc(t.id)+'"><div class="ck p'+(t.b?'b':t.p)+'" data-ck="1"></div><div class="tx">'+(t.b?'🎂 ':'')+esc(t.c)+(big&&t.d?'<small>'+esc(t.d)+'</small>':'')+'</div>'+(du[0]?'<span class="du '+du[1]+'">'+du[0]+'</span>':'')+'</div>'; }
 function renderTodo(){
   if(TD.list===null) return;
-  var l=tdSorted(), open=l.filter(function(t){ return !TD.done[t.id] && !t.b; }).length, main=l.filter(function(t){ return !t.par; }).slice(0,CFG.todoMain||4);
+  var l=tdSorted(), open=l.filter(function(t){ return !TD.done[t.id] && !t.b; }).length, main=l.filter(function(t){ return !t.par && !t.b; }).slice(0,CFG.todoMain||4);
+  $('bdBar').innerHTML=l.filter(function(t){ return t.b && !TD.done[t.id]; }).map(function(t){ var d=tdDue(t); return '<div class="bdb">🎂 '+(d[0].indexOf('vandaag')===0?'Vandaag jarig':'Morgen jarig')+': <b>'+esc(t.c)+'</b></div>'; }).join('');
   $('todoN').textContent=(open?open+' open · ':'')+'meer ›';
   var rest=l.filter(function(t){ return !t.par; }).length-main.length;
   $('todoTile').innerHTML= l.length? main.map(function(t){ return tdRow(t,false); }).join('')+'' : '<div class="tdm">Niks te doen 🎉</div>';
@@ -2072,7 +2079,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-30-v66';
+var VERSION='2026-11-30-v67';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
