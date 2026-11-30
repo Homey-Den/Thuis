@@ -224,6 +224,7 @@
   .sc .bt{font-size:12px;color:var(--mut);margin-left:8px;flex:none;} .sc .bt.low{color:var(--bad);font-weight:600;}
   .td{display:flex;align-items:center;min-height:34px;font-size:15px;}
   .td .ck{width:26px;height:26px;border-radius:13px;border:2px solid #6e7584;flex:none;margin-right:10px;position:relative;}
+  .td .ck.pb{border-color:#e07ab8;} .td .du.bday{color:#e07ab8;}
   .td .ck.p4{border-color:#ff6b6b;} .td .ck.p3{border-color:#f2a93b;} .td .ck.p2{border-color:#5aa9ff;}
   .td .ck:after{content:'';position:absolute;left:-10px;top:-10px;right:-10px;bottom:-10px;}
   .td.done .ck{background:#2fbf68;border-color:#2fbf68;} .td.done .ck:before{content:'✓';position:absolute;left:5px;top:1px;font-size:15px;color:#06210f;font-weight:700;}
@@ -243,7 +244,13 @@
   .tdadd .act{width:150px;margin-left:10px;height:auto;}
   .tdundo{display:none;margin-top:10px;background:#1f5f3a;border-radius:12px;padding:10px 14px;font-size:15px;}
   .tdundo.show{display:flex;justify-content:space-between;align-items:center;} .tdundo b{background:rgba(255,255,255,.18);padding:6px 12px;border-radius:10px;font-weight:600;}
-  .tdlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:12px;}
+  .tdcols{flex:1;min-height:0;display:flex;margin-top:12px;}
+  .tdlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .bdcol{width:320px;margin-left:16px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .bdr{display:flex;align-items:center;background:var(--card2);border-radius:12px;padding:10px 14px;margin-bottom:6px;font-size:16px;}
+  .bdr .dd{width:62px;flex:none;text-align:center;margin-right:12px;line-height:1.1;} .bdr .dd b{display:block;font-size:22px;color:#e07ab8;} .bdr .dd small{font-size:11px;color:var(--mut);text-transform:uppercase;}
+  .bdr .nm{flex:1;min-width:0;} .bdr .nm small{display:block;font-size:12px;color:var(--mut);}
+  .bdr.now{background:#4a2440;} .bdr.now .nm small{color:#ffb3df;}
   .tdlist .td{background:var(--card2);border-radius:14px;padding:12px 16px;margin-bottom:8px;font-size:18px;min-height:56px;}
   .tdlist .td .ck{width:32px;height:32px;border-radius:16px;margin-right:16px;} .tdlist .td.done .ck:before{left:7px;top:3px;font-size:18px;}
   .tdlist .td.sub{margin-left:44px;font-size:16px;}
@@ -679,7 +686,7 @@
   <div class="tdadd"><input id="tdIn" type="text" placeholder="Nieuwe taak of boodschap…" autocomplete="off"><div class="act" id="tdAdd">Toevoegen</div><div class="act pnb" id="tdPn">🛒 Picnic</div></div>
   <div class="pn big" id="pnBar2"></div>
   <div class="tdundo" id="tdUndo"></div>
-  <div class="tdlist" id="tdList"></div>
+  <div class="tdcols"><div class="tdlist" id="tdList"></div><div class="bdcol"><div class="ksec" style="margin-top:0">🎂 Verjaardagen · komende maand</div><div id="bdList"><div class="tdm">Laden…</div></div></div></div>
 </div></div>
 
 <!-- klimaat -->
@@ -1881,6 +1888,7 @@ function tdDue(t){ var d=tdDay(t.due); if(!d) return ['',''];
   var n=new Date(), a=new Date(n.getFullYear(),n.getMonth(),n.getDate()), b=new Date(d.getFullYear(),d.getMonth(),d.getDate()), diff=Math.round((b-a)/86400000);
   var hm= t.due && t.due.length>10 ? ' '+pad(d.getHours())+':'+pad(d.getMinutes()) : '';
   var txt= diff<0? (diff===-1?'gisteren':(-diff)+' dagen te laat') : diff===0?'vandaag'+hm : diff===1?'morgen'+hm : diff<7? DAYS[d.getDay()].slice(0,2)+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3)+hm : d.getDate()+' '+MON[d.getMonth()].slice(0,3)+hm;
+  if(t.b) return [diff===0?'vandaag 🎉':txt, diff===0?'today':'bday'];
   return [(t.rec?'↻ ':'')+txt, diff<0?'late':diff===0?'today':'']; }
 function tdSorted(){ var l=(TD.list||[]).slice();
   l.sort(function(x,y){ var a=tdDay(x.due), b=tdDay(y.due); if(a&&b) return a-b; if(a) return -1; if(b) return 1; return (y.p-x.p)||(x.o-y.o); });
@@ -1889,15 +1897,16 @@ function tdSorted(){ var l=(TD.list||[]).slice();
   l.forEach(function(c){ if(c.par && out.indexOf(c)<0) out.push(c); });
   return out; }
 function tdRow(t,big){ var du=tdDue(t), done=!!TD.done[t.id];
-  return '<div class="td'+(done?' done':'')+(big&&t.par?' sub':'')+'" data-id="'+esc(t.id)+'"><div class="ck p'+t.p+'" data-ck="1"></div><div class="tx">'+esc(t.c)+(big&&t.d?'<small>'+esc(t.d)+'</small>':'')+'</div>'+(du[0]?'<span class="du '+du[1]+'">'+du[0]+'</span>':'')+'</div>'; }
+  return '<div class="td'+(done?' done':'')+(big&&t.par?' sub':'')+(t.b?' bd':'')+'" data-id="'+esc(t.id)+'"><div class="ck p'+(t.b?'b':t.p)+'" data-ck="1"></div><div class="tx">'+(t.b?'🎂 ':'')+esc(t.c)+(big&&t.d?'<small>'+esc(t.d)+'</small>':'')+'</div>'+(du[0]?'<span class="du '+du[1]+'">'+du[0]+'</span>':'')+'</div>'; }
 function renderTodo(){
   if(TD.list===null) return;
-  var l=tdSorted(), open=l.filter(function(t){ return !TD.done[t.id]; }).length, main=l.filter(function(t){ return !t.par; }).slice(0,CFG.todoMain||4);
+  var l=tdSorted(), open=l.filter(function(t){ return !TD.done[t.id] && !t.b; }).length, main=l.filter(function(t){ return !t.par; }).slice(0,CFG.todoMain||4);
   $('todoN').textContent=(open?open+' open · ':'')+'meer ›';
   var rest=l.filter(function(t){ return !t.par; }).length-main.length;
   $('todoTile').innerHTML= l.length? main.map(function(t){ return tdRow(t,false); }).join('')+'' : '<div class="tdm">Niks te doen 🎉</div>';
   if($('todoOv').className.indexOf('show')>=0){
-    $('tdList').innerHTML= l.length? l.map(function(t){ return tdRow(t,true); }).join('') : '<div class="tmsg">Niks te doen 🎉</div>';
+    var lt=l.filter(function(t){ return !t.b; });
+    $('tdList').innerHTML= lt.length? lt.map(function(t){ return tdRow(t,true); }).join('') : '<div class="tmsg">Niks te doen 🎉</div>';
     $('tdSub').textContent='Todoist · Thuis · '+open+' open';
   }
 }
@@ -1917,14 +1926,20 @@ function tdTap(box){ return function(e){ var el=e.target, ck=false;
   while(el && el!==box && !(el.getAttribute && el.getAttribute('data-id'))){ if(el.getAttribute && el.getAttribute('data-ck')) ck=true; el=el.parentNode; }
   if(el && el!==box && (ck || box===$('tdList'))){ tdClose(el.getAttribute('data-id')); return; }
   if(box===$('todoTile')) openTodo(); }; }
-function openTodo(){ $('todoOv').className='ov show'; $('tdUndo').className='tdundo'; renderTodo(); loadTodo(); resetIdle(); }
+function openTodo(){ $('todoOv').className='ov show'; $('tdUndo').className='tdundo'; renderTodo(); loadTodo(); loadBdays(); resetIdle(); }
+function loadBdays(){ var p= DEMO? Promise.resolve(JSON.stringify(demoTodo().filter(function(t){ return t.b; }))) : tdRun('bdays');
+  p.then(function(j){ var l=JSON.parse(j||'[]'); l.sort(function(a,b){ return a.due<b.due?-1:1; });
+    $('bdList').innerHTML= l.length? l.map(function(t){ var d=tdDay(t.due), du=tdDue(t), n=new Date(), df=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
+      return '<div class="bdr'+(df<=0?' now':'')+'"><div class="dd"><b>'+d.getDate()+'</b><small>'+MON[d.getMonth()].slice(0,3)+'</small></div><div class="nm">'+esc(t.c)+'<small>'+(df===0?'vandaag 🎉':df===1?'morgen':DAYS[d.getDay()]+' · over '+df+' dagen')+'</small></div></div>'; }).join('')
+      : '<div class="tdm">Geen verjaardagen de komende maand</div>'; })
+  .catch(function(){ $('bdList').innerHTML='<div class="tdm">Verjaardagen niet bereikbaar</div>'; }); }
 function closeTodo(){ $('todoOv').className='ov'; $('tdIn').blur(); }
 tap($('todoTile'),tdTap($('todoTile'))); tap($('todoCard'),openTodo); tap($('tdList'),tdTap($('tdList')));
 tap($('todoClose'),closeTodo); tap($('todoOv'),closeTodo); tap(document.querySelector('.dpanel'),function(){});
 tap($('tdAdd'),tdAdd); $('tdIn').addEventListener('keydown',function(e){ if(e.keyCode===13){ e.preventDefault(); tdAdd(); } });
 function demoTodo(){ var d=new Date(), f=function(o){ var x=new Date(d.getTime()+o*86400000); return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate()); };
   return [{id:'a',c:'Picnic bestellen',d:'',due:f(0),rec:false,p:1,o:2},{id:'b',c:'Wachtwoorden updaten',d:'Begin met e-mail en bank',due:null,rec:false,p:3,o:1},
-    {id:'c',c:'Kliko aan de weg',d:'',due:f(-1),rec:true,p:4,o:3},{id:'d',c:'Filters airco schoonmaken',d:'',due:f(3),rec:false,p:1,o:4},{id:'e',c:'Lamp garage vervangen',d:'',due:null,rec:false,p:1,o:5}]; }
+    {id:'c',c:'Kliko aan de weg',d:'',due:f(-1),rec:true,p:4,o:3},{id:'f',c:'Inge Vader',d:'',due:f(1),rec:true,p:1,o:9,b:true},{id:'g',c:'Roel van Houte',d:'',due:f(12),rec:true,p:1,o:10,b:true},{id:'d',c:'Filters airco schoonmaken',d:'',due:f(3),rec:false,p:1,o:4},{id:'e',c:'Lamp garage vervangen',d:'',due:null,rec:false,p:1,o:5}]; }
 
 /* ---------- beveiliging ---------- */
 function agoTxt(t){ if(!t) return 'onbekend'; var m=Math.round((Date.now()-t)/60000);
@@ -2057,7 +2072,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-30-v64';
+var VERSION='2026-11-30-v66';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
