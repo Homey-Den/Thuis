@@ -892,14 +892,19 @@ function toggleGarland(){
   renderActs();
   triggerFlow(on?CFG.garlandOffFlow:CFG.garlandOnFlow, on?'Lampjes voortuin uit':'Lampjes voortuin aan');
 }
-function inLamp(d){ if(!isLamp(d) || /flood|kerst|lampjes|veranda/i.test(d.name)) return false; var z=S.zones&&S.zones[d.zone]; return !(z && /tuin|terras|voortuin|buiten/i.test(z.name)); }
+function inLamp(d){ if(!isLamp(d) || d.available===false || /flood|kerst|lampjes|veranda|schemerlamp slaapkamer/i.test(d.name)) return false; var z=S.zones&&S.zones[d.zone]; return !(z && /tuin|terras|voortuin|buiten/i.test(z.name)); }
 function lightScene(){ var on=0; each(S.devices,function(d){ if(inLamp(d) && cap(d,'onoff')===true) on++; });
-  var st=varVal('Verlichting stand');
-  if(Date.now()<standLock) st=standSeen; else if(st!==standSeen){ standSeen=st; standT=Date.now(); }
-  if(st==='kook' || (st===null && cookPrev())) return 'kook';
-  if(st==='nacht') return 'nacht';
-  if((st==='aan'||st==='uit') && Date.now()-standT<45000) return st;   // lampen hebben even nodig om te schakelen
-  return on? 'aan' : 'uit'; }
+  // 1) kort na een druk op het dashboard: vertrouw de gekozen stand (lampen schakelen niet allemaal tegelijk)
+  if(Date.now()<standLock || Date.now()-standT<20000){ if(standSeen) return standSeen; }
+  // 2) daarna altijd afleiden uit de echte lampen, ongeacht wie ze schakelde (app, knop, flow)
+  if(!on) return 'uit';
+  var k=lightsIn(CFG.cookZone), kOn=0, kook=0, nacht=0;
+  k.forEach(function(d){ if(cap(d,'onoff')!==true) return; kOn++; var dm=cap(d,'dim'), t=cap(d,'light_temperature'), m=cap(d,'light_mode');
+    if(dm!==null && dm>=0.95 && (t===null || t<=0.3) && m!=='color') kook++;
+    if(dm!==null && dm<=0.25) nacht++; });
+  if(k.length && kOn===k.length && kook===k.length) return 'kook';
+  if(k.length && kOn===k.length && nacht===k.length) return 'nacht';
+  return 'aan'; }
 var standSeen=null, standT=0, standLock=0;
 function setStand(v){ var o=varObj('Verlichting stand'); if(!o) return; o.value=v; standSeen=v; standT=Date.now(); standLock=Date.now()+6000; renderActs(); if(!DEMO) api('PUT','manager/logic/variable/'+o.id,{value:v}).catch(function(){}); }
 function renderActs(){
@@ -2079,7 +2084,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-30-v67';
+var VERSION='2026-11-30-v69';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
