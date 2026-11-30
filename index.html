@@ -296,6 +296,35 @@
   .dy .tt{width:110px;} .dy .tt b{font-weight:600;} .dy .tt span{color:var(--mut);}
   .dy .rn{color:#5ac8fa;font-size:14px;width:90px;white-space:nowrap;} .dy .wd{color:var(--mut);font-size:14px;flex:1;text-align:right;white-space:nowrap;}
   .dy .n,.dy .tt{white-space:nowrap;}
+  .panel.w2panel{width:1000px;height:720px;max-height:none;overflow:hidden;display:flex;flex-direction:column;padding:18px 20px;}
+  .w2panel .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;} .w2panel .hd h2{margin:0;font-size:24px;}
+  .w2panel .x{font-size:16px;font-weight:500;background:rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;}
+  .w2body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .rbig{display:flex;} .rbig .map{width:600px;height:600px;border-radius:14px;overflow:hidden;background:#000;flex:none;} .rbig .map img{width:100%;height:100%;display:block;}
+  .rbig .rr{flex:1;margin-left:16px;min-width:0;}
+  .rtxt{font-size:20px;font-weight:600;margin-bottom:12px;} .rtxt small{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:3px;}
+  .rbars{display:flex;align-items:flex-end;height:220px;border-bottom:1px solid var(--line);padding-bottom:2px;}
+  .rbars i{flex:1;margin:0 1px;background:#5ac8fa;border-radius:2px 2px 0 0;min-height:1px;}
+  .rbars i.none{background:#2c313c;}
+  .rlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px;}
+  .rleg{font-size:12px;color:var(--mut);margin-top:14px;line-height:1.6;}
+  .h24{display:grid;grid-template-columns:70px repeat(24,minmax(0,1fr));grid-gap:8px 2px;font-size:13px;text-align:center;align-items:center;}
+  .h24 .l{text-align:left;color:var(--mut);font-size:13px;} .h24 .t{color:var(--mut);font-size:14px;} .h24 .ic{font-size:24px;}
+  .h24 .tp{font-weight:600;font-size:17px;} .h24 .rn{color:#5ac8fa;font-size:12px;min-height:14px;}
+  .h24 .rb{height:150px;display:flex;align-items:flex-end;justify-content:center;} .h24 .rb i{width:70%;background:#5ac8fa;border-radius:2px 2px 0 0;}
+  .h24 .c{border-radius:6px;padding:9px 0;color:#fff;font-weight:700;font-size:17px;} .h24 .ar{font-size:20px;color:var(--mut);display:inline-block;}
+  .h24 .night{opacity:.75;}
+  .wx5 .dayr{display:grid;grid-template-columns:90px repeat(8,minmax(0,1fr));grid-gap:4px;margin-bottom:8px;align-items:stretch;}
+  .wx5 .dn{display:flex;flex-direction:column;justify-content:center;font-size:15px;font-weight:600;} .wx5 .dn small{font-size:12px;color:var(--mut);font-weight:400;}
+  .wx5 .hh{text-align:center;font-size:12px;color:var(--mut);}
+  .wx5 .cc{border-radius:8px;text-align:center;color:#fff;padding:5px 2px;line-height:1.2;}
+  .wx5 .cc .ar{display:inline-block;font-size:16px;} .wx5 .cc b{display:block;font-size:20px;} .wx5 .cc small{display:block;font-size:11px;opacity:.9;}
+  .wx5 .cc.past{opacity:.35;}
+  .d7 .r{display:grid;grid-template-columns:120px 50px 110px 1fr 1fr 1fr;align-items:center;background:var(--card2);border-radius:14px;padding:12px 16px;margin-bottom:8px;font-size:15px;}
+  .d7 .r .n b{display:block;font-size:17px;} .d7 .r .n small{color:var(--mut);} .d7 .r i{font-style:normal;font-size:30px;}
+  .d7 .r .t b{font-size:20px;} .d7 .r .t span{color:var(--mut);} .d7 .r small{color:var(--mut);display:block;font-size:12px;}
+  .d7 .r .rn b{color:#5ac8fa;}
+  .wclick{cursor:pointer;} .wsec .more{float:right;text-transform:none;letter-spacing:0;color:var(--mut);}
   .wsun{font-size:14px;color:var(--mut);margin-top:3px;} .wsun b{color:var(--txt);font-weight:600;margin-right:14px;}
   .wind{display:grid;grid-template-columns:34px repeat(8,minmax(0,1fr));grid-gap:3px;font-size:11px;}
   .wind .h{color:var(--mut);text-align:center;} .wind .d{color:var(--mut);display:flex;align-items:center;font-size:12px;}
@@ -596,20 +625,26 @@
   <div class="hd"><div><h2>Weer · Koudekerke</h2><div class="wsun" id="wSun"></div></div><div class="x" id="wxClose">Sluiten</div></div>
   <div class="wbody">
     <div class="wleft">
-      <div class="wsec">Komende 6 uur</div>
+      <div class="wsec">Komende 6 uur <span class="more">24 uur ›</span></div>
       <div class="hrs" id="wHrs"><div>Laden…</div></div>
-      <div class="wsec">Komende 7 dagen <span style="float:right;text-transform:none;letter-spacing:0">max/min · neerslag · wind Bft</span></div>
+      <div class="wsec">Komende 7 dagen <span class="more">details ›</span></div>
       <div class="days" id="wDays"></div>
     </div>
     <div class="wright">
-      <div id="wRadarBox"><div class="wsec">Buienradar</div>
+      <div id="wRadarBox"><div class="wsec">Buienradar <span class="more">groot ›</span></div>
       <div class="radar"><img id="wRadar" alt=""></div>
       <div class="wnote">Neerslag afgelopen uur + verwachting · bron Buienradar</div></div>
-      <div class="norain" id="wNoRain" style="display:none">🌂 Geen neerslag verwacht<small>de komende 2 uur</small></div>
-      <div class="wsec" style="margin-top:12px">Wind komende 3 dagen · Bft <span style="float:right;text-transform:none;letter-spacing:0">wind / vlagen</span></div>
+      <div class="norain" id="wNoRain" style="display:none">🌂 Geen neerslag verwacht<small>de komende 2 uur · tik voor buienradar ›</small></div>
+      <div class="wsec" style="margin-top:12px">Wind · Bft <span class="more">wind / vlagen · 5 dagen ›</span></div>
       <div class="wind" id="wWind"></div>
     </div>
   </div>
+</div></div>
+
+<!-- weer detail -->
+<div class="ov" id="wx2Ov"><div class="panel w2panel">
+  <div class="hd"><div class="x" id="wx2Back">‹ Terug</div><h2 id="wx2T"></h2><div class="x" id="wx2Close">Sluiten</div></div>
+  <div class="w2body" id="wx2B"></div>
 </div></div>
 
 <!-- beveiliging -->
@@ -1634,7 +1669,82 @@ function renderSun(){ var h='', D=WX.sun;
   if(WX.lw){ var today=new Date().toDateString(), l=WX.lw.filter(function(d){ return d.toDateString()===today; });
     if(l.length) h+='<b>🌊 Laagwater '+l.map(function(d){ return pad(d.getHours())+':'+pad(d.getMinutes()); }).join(' · ')+' <span style="font-weight:400;color:var(--mut)">(Vlissingen)</span></b>'; }
   $('wSun').innerHTML=h; }
-function closeWx(){ $('wxOv').className='ov'; $('wRadar').src=''; clearTimeout(wxTimer); }
+function closeWx(){ $('wxOv').className='ov'; $('wRadar').src=''; clearTimeout(wxTimer); closeWx2(); }
+/* ---------- weer: detailschermen ---------- */
+function wx2(title,html){ $('wx2T').textContent=title; $('wx2B').innerHTML=html; $('wx2B').scrollTop=0; $('wx2Ov').className='ov show'; resetIdle(); }
+function closeWx2(){ $('wx2Ov').className='ov'; var im=$('wx2B').querySelector('img'); if(im) im.src=''; }
+tap($('wx2Back'),closeWx2); tap($('wx2Close'),function(){ closeWx2(); closeWx(); }); tap($('wx2Ov'),function(){}); tap(document.querySelector('.w2panel'),function(){});
+function owm(q){ return fetch('https://api.open-meteo.com/v1/forecast?latitude='+CFG.wxLat+'&longitude='+CFG.wxLon+'&timezone=Europe%2FAmsterdam&'+q).then(function(r){ return r.json(); }); }
+function arrow(d){ return '<span class="ar" style="-webkit-transform:rotate('+Math.round((d||0)+180)+'deg);transform:rotate('+Math.round((d||0)+180)+'deg)">↑</span>'; }
+/* 1. buienradar groot + regen per 5 minuten */
+function openRain(){
+  wx2('Buienradar · Koudekerke','<div class="rbig"><div class="map"><img src="'+(DEMO?'':CFG.radarUrl.replace('height=340&width=340','height=600&width=600')+'&t='+Math.floor(Date.now()/300000))+'"></div>'+
+    '<div class="rr"><div class="rtxt" id="rTxt">Laden…</div><div class="rbars" id="rBars"></div><div class="rlbl" id="rLbl"></div>'+
+    '<div class="rleg">Neerslag per 5 minuten in Koudekerke, komende 2 uur · bron Buienradar<br>licht &lt; 1 mm/u · matig 1–5 mm/u · zwaar &gt; 5 mm/u</div></div></div>');
+  var p= DEMO? Promise.resolve(demoRain()) : fetch('https://gpsgadget.buienradar.nl/data/raintext?lat='+CFG.wxLat+'&lon='+CFG.wxLon).then(function(r){ return r.text(); });
+  p.then(function(t){ var rows=t.replace(/\r/g,'').split('\n').filter(function(x){ return x.indexOf('|')>0; }).map(function(x){ var a=x.split('|'), v=+a[0]; return {t:a[1], mm: v? Math.pow(10,(v-109)/32) : 0}; });
+    if(!rows.length){ $('rTxt').textContent='Geen gegevens'; return; }
+    var mx=Math.max(2,Math.max.apply(null,rows.map(function(r){ return r.mm; }))), first=null, last=null;
+    rows.forEach(function(r){ if(r.mm>=0.1){ if(!first) first=r; last=r; } });
+    $('rBars').innerHTML=rows.map(function(r){ return '<i class="'+(r.mm>=0.1?'':'none')+'" style="height:'+Math.max(1,Math.round(r.mm/mx*100))+'%" title="'+r.t+'"></i>'; }).join('');
+    $('rLbl').innerHTML='<span>'+rows[0].t+'</span><span>'+rows[Math.floor(rows.length/2)].t+'</span><span>'+rows[rows.length-1].t+'</span>';
+    var sum=0; rows.forEach(function(r){ sum+=r.mm/12; });
+    $('rTxt').innerHTML= !first? '🌂 Droog de komende 2 uur' : (rows[0].mm>=0.1? '🌧 Het regent nu'+(last!==rows[rows.length-1]?' tot ±'+last.t:'') : '🌦 Regen vanaf ±'+first.t+(last!==rows[rows.length-1]?' tot ±'+last.t:''))+'<small>totaal ±'+nf(sum,1)+' mm · max '+nf(mx===2&&!first?0:Math.max.apply(null,rows.map(function(r){ return r.mm; })),1)+' mm/u</small>'; })
+  .catch(function(){ $('rTxt').textContent='Buienradar niet bereikbaar'; }); }
+function demoRain(){ var t='', d=new Date(); d.setMinutes(Math.floor(d.getMinutes()/5)*5);
+  for(var i=0;i<24;i++){ var x=new Date(d.getTime()+i*300000), v=[0,0,0,0,77,95,110,125,130,118,100,80,0,0,0,0,0,0,0,0,0,0,0,0][i]; t+=('00'+v).slice(-3)+'|'+pad(x.getHours())+':'+pad(x.getMinutes())+'\n'; } return t; }
+/* 2. 24 uur */
+function open24(){ wx2('Komende 24 uur','<div class="tmsg">Laden…</div>');
+  var p= DEMO? Promise.resolve(demo24()) : owm('hourly=temperature_2m,precipitation,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m&forecast_hours=24');
+  p.then(function(w){ var H=w.hourly, n=Math.min(24,H.time.length), mx=Math.max(1,Math.max.apply(null,H.precipitation.slice(0,n))), row=function(lbl,f){ var h='<div class="l">'+lbl+'</div>'; for(var i=0;i<n;i++) h+=f(i); return h; };
+    var h='<div class="h24">'+
+      row('',function(i){ return '<div class="t">'+H.time[i].slice(11,13)+'</div>'; })+
+      row('',function(i){ var ic=wxInfo(H.weather_code[i])[0]; if(!H.is_day[i] && H.weather_code[i]<=2) ic='🌙'; return '<div class="ic">'+ic+'</div>'; })+
+      row('Temp',function(i){ return '<div class="tp">'+Math.round(H.temperature_2m[i])+'°</div>'; })+
+      row('Neerslag',function(i){ var mm=H.precipitation[i]; return '<div class="rb"><i style="height:'+(mm>=0.1?Math.max(4,Math.round(mm/mx*100)):0)+'%"></i></div>'; })+
+      row('mm',function(i){ var mm=H.precipitation[i]; return '<div class="rn">'+(mm>=0.1?nf(mm,1):'')+'</div>'; })+
+      row('Kans',function(i){ var pp=H.precipitation_probability[i]; return '<div class="rn" style="color:var(--mut)">'+(pp>=10?pp+'%':'')+'</div>'; })+
+      row('Wind Bft',function(i){ var b=bft(H.wind_speed_10m[i]); return '<div class="c" style="background:'+BCOL[b]+'">'+b+'</div>'; })+
+      row('Vlagen',function(i){ var g=bft(H.wind_gusts_10m[i]); return '<div class="c" style="background:'+BCOL[g]+';opacity:.8">'+g+'</div>'; })+
+      row('Richting',function(i){ return '<div>'+arrow(H.wind_direction_10m[i])+'</div>'; })+'</div>'+
+      '<div class="rleg">Pijltjes wijzen waar de wind naartoe waait · bron Open-Meteo (KNMI/ECMWF)</div>';
+    $('wx2B').innerHTML=h; }).catch(function(){ $('wx2B').innerHTML='<div class="tmsg">Weer ophalen mislukt</div>'; }); }
+function demo24(){ var H={time:[],temperature_2m:[],precipitation:[],precipitation_probability:[],weather_code:[],is_day:[],wind_speed_10m:[],wind_gusts_10m:[],wind_direction_10m:[]}, t0=new Date(); t0.setMinutes(0,0,0);
+  for(var i=0;i<24;i++){ var tt=new Date(t0.getTime()+i*3600000); H.time.push(tt.getFullYear()+'-'+pad(tt.getMonth()+1)+'-'+pad(tt.getDate())+'T'+pad(tt.getHours())+':00'); H.temperature_2m.push(4+3*Math.sin(i/4)); var r=[0,0,0.3,1.4,2.2,0.6,0,0,0,0,0,0.2,0.4,0,0,0,0,0,0,0,0,0,0,0][i]; H.precipitation.push(r); H.precipitation_probability.push(r?70:10); H.weather_code.push(r?61:3); H.is_day.push(tt.getHours()>7&&tt.getHours()<17?1:0); H.wind_speed_10m.push(15+15*Math.sin(i/6)); H.wind_gusts_10m.push(25+20*Math.sin(i/6)); H.wind_direction_10m.push(200+i*4); }
+  return {hourly:H}; }
+/* 3. wind 5 dagen */
+function openWind5(){ wx2('Wind · Dishoek · 5 dagen','<div class="tmsg">Laden…</div>');
+  var p= DEMO? Promise.resolve(demoWind5()) : fetch('https://api.open-meteo.com/v1/forecast?latitude='+CFG.beachLat+'&longitude='+CFG.beachLon+'&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,temperature_2m,precipitation&models=knmi_seamless&forecast_days=5&timezone=Europe%2FAmsterdam').then(function(r){ return r.json(); });
+  p.then(function(w){ var H=w.hourly, hrs=[0,3,6,9,12,15,18,21], days={};
+    H.time.forEach(function(t,i){ var d=t.slice(0,10), hr=+t.slice(11,13); if(hr%3) return; (days[d]=days[d]||{})[hr]=i; });
+    var h='<div class="wx5"><div class="dayr"><div></div>'+hrs.map(function(x){ return '<div class="hh">'+pad(x)+':00</div>'; }).join('')+'</div>';
+    Object.keys(days).sort().slice(0,5).forEach(function(d,k){ var dt=new Date(d+'T12:00:00');
+      h+='<div class="dayr"><div class="dn">'+(k===0?'Vandaag':k===1?'Morgen':DAYS[dt.getDay()])+'<small>'+dt.getDate()+' '+MON[dt.getMonth()].slice(0,3)+'</small></div>';
+      hrs.forEach(function(x){ var i=days[d][x]; if(i===undefined){ h+='<div></div>'; return; }
+        var ws=H.wind_speed_10m[i], b=bft(ws), g=bft(H.wind_gusts_10m[i]), past=new Date(H.time[i]).getTime()+3*3600000<Date.now();
+        h+='<div class="cc'+(past?' past':'')+'" style="background:'+BCOL[b]+'">'+arrow(H.wind_direction_10m[i])+' <small style="display:inline">'+compass(H.wind_direction_10m[i])+'</small><b>'+b+'</b><small>vlagen '+g+'</small><small>'+Math.round(ws)+' km/u · '+Math.round(H.temperature_2m[i])+'°</small></div>'; });
+      h+='</div>'; });
+    h+='</div><div class="rleg">Groot getal = gemiddelde wind in Bft, daaronder vlagen in Bft, windsnelheid en temperatuur. Pijltje wijst waar de wind naartoe waait.<br>Bron: KNMI Harmonie (eerste 2½ dag) en ECMWF, via Open-Meteo · locatie strand Dishoek</div>';
+    $('wx2B').innerHTML=h; }).catch(function(){ $('wx2B').innerHTML='<div class="tmsg">Wind ophalen mislukt</div>'; }); }
+function demoWind5(){ var W={time:[],wind_speed_10m:[],wind_gusts_10m:[],wind_direction_10m:[],temperature_2m:[],precipitation:[]}, t0=new Date(); t0.setHours(0,0,0,0);
+  for(var i=0;i<120;i++){ var tt=new Date(t0.getTime()+i*3600000); W.time.push(tt.getFullYear()+'-'+pad(tt.getMonth()+1)+'-'+pad(tt.getDate())+'T'+pad(tt.getHours())+':00'); var w=20+16*Math.sin(i/11); W.wind_speed_10m.push(w); W.wind_gusts_10m.push(w*1.5); W.wind_direction_10m.push(180+i*3); W.temperature_2m.push(5+2*Math.sin(i/6)); W.precipitation.push(0); }
+  return {hourly:W}; }
+/* 4. 7 dagen */
+function open7(){ wx2('Komende 7 dagen','<div class="tmsg">Laden…</div>');
+  var p= DEMO? Promise.resolve(demo7()) : owm('daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,sunshine_duration,uv_index_max&forecast_days=7');
+  p.then(function(w){ var D=w.daily, h='<div class="d7">';
+    for(var k=0;k<D.time.length;k++){ var dt=new Date(D.time[k]+'T12:00:00'), wi=wxInfo(D.weather_code[k]);
+      h+='<div class="r"><div class="n"><b>'+(k===0?'Vandaag':k===1?'Morgen':DAYS[dt.getDay()])+'</b><small>'+dt.getDate()+' '+MON[dt.getMonth()]+'</small></div><i>'+wi[0]+'</i>'+
+        '<div class="t"><b>'+Math.round(D.temperature_2m_max[k])+'°</b> <span>'+Math.round(D.temperature_2m_min[k])+'°</span><small>'+wi[1]+'</small></div>'+
+        '<div class="rn"><b>'+(D.precipitation_sum[k]>=0.1? nf(D.precipitation_sum[k],1)+' mm':'droog')+'</b><small>kans '+(D.precipitation_probability_max[k]||0)+'%'+(D.precipitation_hours[k]?' · '+Math.round(D.precipitation_hours[k])+' uur':'')+'</small></div>'+
+        '<div><b>'+compass(D.wind_direction_10m_dominant[k])+' '+bft(D.wind_speed_10m_max[k])+' Bft</b><small>vlagen '+bft(D.wind_gusts_10m_max[k])+' Bft · '+Math.round(D.wind_gusts_10m_max[k])+' km/u</small></div>'+
+        '<div><b>☀️ '+Math.round((D.sunshine_duration[k]||0)/3600)+' uur zon</b><small>🌅 '+D.sunrise[k].slice(11,16)+' · 🌇 '+D.sunset[k].slice(11,16)+(D.uv_index_max[k]>=1?' · UV '+Math.round(D.uv_index_max[k]):'')+'</small></div></div>'; }
+    $('wx2B').innerHTML=h+'</div>'; }).catch(function(){ $('wx2B').innerHTML='<div class="tmsg">Weer ophalen mislukt</div>'; }); }
+function demo7(){ var D={time:[],weather_code:[],temperature_2m_max:[],temperature_2m_min:[],precipitation_sum:[],precipitation_probability_max:[],precipitation_hours:[],wind_speed_10m_max:[],wind_gusts_10m_max:[],wind_direction_10m_dominant:[],sunrise:[],sunset:[],sunshine_duration:[],uv_index_max:[]};
+  for(var k=0;k<7;k++){ var dd=new Date(Date.now()+k*86400000), ds=dd.getFullYear()+'-'+pad(dd.getMonth()+1)+'-'+pad(dd.getDate()); D.time.push(ds); D.weather_code.push([3,61,2,80,0,1,63][k]); D.temperature_2m_max.push(5+k%4); D.temperature_2m_min.push(1+k%3); D.precipitation_sum.push([0,4.2,0,2.1,0,0,6][k]); D.precipitation_probability_max.push([10,80,20,60,5,10,90][k]); D.precipitation_hours.push([0,5,0,3,0,0,8][k]); D.wind_speed_10m_max.push(20+k*4); D.wind_gusts_10m_max.push(35+k*6); D.wind_direction_10m_dominant.push(k*40); D.sunrise.push(ds+'T08:2'+k); D.sunset.push(ds+'T16:4'+k); D.sunshine_duration.push([3600,0,14400,3600,21600,10800,0][k]); D.uv_index_max.push(1); }
+  return {daily:D}; }
+tap($('wHrs'),open24); tap($('wNoRain'),openRain); tap($('wDays'),open7); tap($('wWind'),openWind5); tap($('wRadarBox'),openRain);
+
 function renderWx(w){
   var H=w.hourly, h='', now=Date.now();
   var rainSoon=false;
@@ -1865,7 +1975,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-29-v60';
+var VERSION='2026-11-30-v61';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
