@@ -1192,7 +1192,18 @@ function groupOf(d){ // alle Sonos-spelers in dezelfde groep (incl. d zelf)
   return out.length?out:[d];
 }
 function groupVol(list){ var s=0,n=0; list.forEach(function(o){ var v=cap(o,'volume_set'); if(v!==null){ s+=v; n++; } }); return n? s/n : null; }
-var ART={};
+var ART={}, ITA={};
+// Sonos (cloud) werkt de albumhoes in Homey niet altijd bij: dan is het plaatje ouder dan het nummer
+function artStale(d){ var t=(d.capabilitiesObj&&d.capabilitiesObj.speaker_track)||{}, im=(d.images||[]).filter(function(i){ return i.id==='albumart'; })[0];
+  var iu=im&&im.imageObj&&im.imageObj.lastUpdated, tu=t.lastUpdated?Date.parse(t.lastUpdated)||t.lastUpdated:0;
+  return !iu || (tu && iu < tu-30000); }
+function itunesArt(a,t){ var k=a+'|'+t; if(ITA[k]!==undefined) return ITA[k]||(ITA[k]===null?null:false);
+  ITA[k]=null; if(SNAP) return null;
+  fetch('https://itunes.apple.com/search?country=NL&entity=song&limit=5&term='+encodeURIComponent(a+' '+t)).then(function(r){ return r.json(); }).then(function(j){
+    var r=(j.results||[]).filter(function(x){ return (x.artistName||'').toLowerCase().indexOf(a.toLowerCase().slice(0,4))>=0; })[0]||(j.results||[])[0];
+    ITA[k]= r&&r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb','300x300bb') : false; renderMusic(); })
+  .catch(function(){ ITA[k]=false; });
+  return null; }
 function renderMusic(){
   var d=musicDev();
   if(!d){ $('mText').innerHTML='<b>Sonos keuken niet gevonden</b>'; return; }
@@ -1200,8 +1211,9 @@ function renderMusic(){
   $('mText').innerHTML='<b>'+esc(tr.t)+'</b><span>'+esc(tr.a)+'</span>';
   var viaHomey=cap(d,'speaker_artist')==='Homey', isRadio=viaHomey||!cap(d,'speaker_album');
   if(viaHomey) u=null;
+  if(u && !isRadio && tr.a && artStale(d)){ var it=itunesArt(tr.a,tr.t); u= it || null; }
   if(u && ART[u]===undefined){ ART[u]=null; var im=new Image(); im.onload=function(){ ART[u]= im.width>2; renderMusic(); }; im.onerror=function(){ ART[u]=false; renderMusic(); }; im.src=u; }
-  var ok= u && ART[u]===true && pl!==false && tr.a;
+  var ok= u && ART[u]===true && tr.a;
   $('mArt').style.backgroundImage= ok ? 'url("'+(SNAP?window.__snapMap(u):u)+'")' : '';
   $('mArt').textContent= ok ? '' : (isRadio?'📻':'♪');
   $('mPlay').innerHTML= pl? PAUSE : PLAY;
@@ -2026,7 +2038,7 @@ function acOn(d){ return cap(d,'onoff')===true && cap(d,'thermostat_mode')!=='of
 function acTxt(d){ if(!d) return ''; if(!acOn(d)) return 'airco uit';
   var m=modeOf(cap(d,'thermostat_mode'))||['','','',cap(d,'thermostat_mode')], t=cap(d,'target_temperature');
   return '<i>'+m[1]+'</i>'+m[3]+(m[0]==='heat'||m[0]==='cool'||m[0]==='auto'? ' naar '+fmtT(pendT[d.id]!==undefined?pendT[d.id]:t):''); }
-function acIcon(d){ if(!acOn(d)) return '<i class="ai off">⏻</i>';
+function acIcon(d){ if(!acOn(d)) return '<i class="ai off"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></i>';
   var m=cap(d,'thermostat_mode'), x=modeOf(m), t=pendT[d.id]!==undefined?pendT[d.id]:cap(d,'target_temperature');
   return '<i class="ai '+m+'">'+(x?x[1]:'?')+'</i>'+(m==='heat'||m==='cool'||m==='auto'? fmtT(t) : ''); }
 function tempOf(sensor,ac){ var d=byName(sensor), v=cap(d,'measure_temperature'); if(v===null && ac) v=cap(ac,'measure_temperature'); return {v:v, old:d?capAge(d,'measure_temperature')>STALE_H:false, lb:lowBatt(d)}; }
@@ -2108,7 +2120,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-11-30-v70';
+var VERSION='2026-12-01-v72';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
