@@ -157,8 +157,23 @@
   .rstat{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:6px;font-size:12px;color:var(--mut);}
   .rstat b{display:block;font-size:18px;color:var(--txt);font-weight:500;}
   .s4{height:100%;padding:12px 14px;display:flex;flex-direction:column;}
-  .s4top{display:flex;flex-wrap:wrap;margin:0 -4px 8px;}
-  .s4top .act{height:42px;margin:4px;padding:0 14px;font-size:13px;}
+  .s4top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-gap:8px;margin-bottom:10px;}
+  .s4top .act{height:66px;flex-direction:column;font-size:15px;font-weight:600;padding:0 6px;}
+  .s4top .act .i{font-size:24px;margin:0 0 4px 0;height:26px;display:flex;align-items:center;}
+  .s4top .act .i svg{margin:0;}
+  .s4top .act.hit{background:#5a4620;color:#ffd98a;}
+  .room{background:var(--card);border-radius:16px;margin-top:8px;overflow:hidden;}
+  .room .rh{display:flex;align-items:center;padding:0 14px 0 18px;height:58px;}
+  .room .rh .rn{font-size:18px;font-weight:600;}
+  .room .rh .cnt{font-size:13px;color:var(--mut);margin-left:12px;}
+  .room .rh .cnt.on{color:#ffd98a;}
+  .room .rh .sp{flex:1;}
+  .room .rh .chip{padding:7px 14px;font-size:13px;margin-left:8px;}
+  .room .rh .chev{width:30px;text-align:center;font-size:22px;color:var(--mut);margin-left:8px;-webkit-transform:rotate(90deg);transform:rotate(90deg);}
+  .room.open .rh .chev{-webkit-transform:rotate(-90deg);transform:rotate(-90deg);}
+  .room .lamps{display:none;padding:0 10px 10px;}
+  .room.open .lamps{display:grid;}
+  .room .lp{background:var(--card2);}
   .lscroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px;}
   .zone{margin-top:10px;}
   .zone .zh{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:0 2px 6px;}
@@ -745,6 +760,9 @@ var CFG = {
   musicZone: 'Keuken',
   motion: 'Beweging keuken',
   lightZones: [['Woonkamer','Woonkamer'],['Keuken','Keuken'],['Garage','Garage'],['Terras','Veranda'],['Tuin','Tuin'],['Voortuin','Voortuin']],
+  lightRooms: [['Keuken',['Keuken']],['Woonkamer',['Woonkamer']],['Entree',['Entree']],['Kantoor',['Kantoor']],
+               ['Slaapkamer & badkamer',['Slaapkamer','Badkamer','Overloop']],['Buiten',['Terras','Tuin','Voortuin']],['Garage, schuur & washok',['Garage','Schuur','Wasruimte']]],
+  moodIcon: {Feestdagen:'🎄',Oosters:'🏮',Heuvels:'⛰️',Verguld:'✨',Rust:'🕯',Focus:'💡',Film:'🎬',Diner:'🍽',Helder:'☀️',Avond:'🌆'},
   lightGroups: [{name:'Keukenlampen', members:['Lamp keuken 1','Lamp keuken 2','Lamp keuken 3']},
                 {name:'Lichtstaven', members:['Lichtstaaf woonkamer 1','Lichtstaaf woonkamer 2']}],
   doorbellIp: '192.168.1.200',
@@ -916,7 +934,7 @@ function toggleGarland(){
   renderActs();
   triggerFlow(on?CFG.garlandOffFlow:CFG.garlandOnFlow, on?'Lampjes voortuin uit':'Lampjes voortuin aan');
 }
-function inLamp(d){ if(!isLamp(d) || d.available===false || /flood|kerst|lampjes|veranda|schemerlamp slaapkamer/i.test(d.name)) return false; var z=S.zones&&S.zones[d.zone]; return !(z && /tuin|terras|voortuin|buiten/i.test(z.name)); }
+function inLamp(d){ if(!isLamp(d) || d.available===false || /flood|kerst|lampjes|veranda|schemerlamp slaapkamer|^hal$/i.test(d.name)) return false; var z=S.zones&&S.zones[d.zone]; return !(z && /tuin|terras|voortuin|buiten/i.test(z.name)); }
 function lightScene(){ var on=0; each(S.devices,function(d){ if(inLamp(d) && cap(d,'onoff')===true) on++; });
   // 1) kort na een druk op het dashboard: vertrouw de gekozen stand (lampen schakelen niet allemaal tegelijk)
   if(Date.now()<standLock || Date.now()-standT<20000){ if(standSeen) return standSeen; }
@@ -949,16 +967,16 @@ function isLamp(d){
   return d['class']==='socket' && /lamp|licht|led|flood|kerst|lampjes/i.test(d.name) && !/dashboard/i.test(d.name);
 }
 function renderLightTop(){
-  var h='<div class="act cook" data-f="cook">🍳 Kookmodus</div><div class="act night" data-f="night">🌙 Nachtstand</div><div class="act off" data-f="off">Alles uit</div>';
+  var h='<div class="act cook" data-f="cook"><span class="i">🍳</span>Koken</div><div class="act night" data-f="night"><span class="i">🌙</span>Nacht</div><div class="act off" data-f="off"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></span>Alles uit</div>';
   var ms=[]; each(S.moods,function(m){ ms.push(m.name); }); ms.sort();
-  ms.forEach(function(n){ h+='<div class="act" data-m="'+esc(n)+'">'+esc(n)+'</div>'; });
+  ms.forEach(function(n){ h+='<div class="act" data-m="'+esc(n)+'"><span class="i">'+(CFG.moodIcon[n]||'💡')+'</span>'+esc(n)+'</div>'; });
   $('lTop').innerHTML=h;
-  Array.prototype.forEach.call($('lTop').querySelectorAll('[data-m]'),function(el){ tap(el,function(){ setMood(el.getAttribute('data-m')); setTimeout(renderLights,1500); }); });
+  Array.prototype.forEach.call($('lTop').querySelectorAll('[data-m]'),function(el){ tap(el,function(){ Array.prototype.forEach.call($('lTop').querySelectorAll('.hit'),function(x){ x.className=x.className.replace(' hit',''); }); el.className+=' hit'; setMood(el.getAttribute('data-m')); setTimeout(renderLights,1500); }); });
   tap($('lTop').querySelector('[data-f=cook]'),toggleCook);
   tap($('lTop').querySelector('[data-f=night]'),function(){ store.set('kookPrev',''); setStand('nacht'); triggerFlow(CFG.nightFlow,'Nachtstand'); });
   tap($('lTop').querySelector('[data-f=off]'),function(){ store.set('kookPrev',''); renderActs(); triggerFlow(CFG.allOffFlow,'Alle lampen uit'); });
 }
-var LG={};
+var LG={}, OPENR={};
 function lampSet(d,c,v){
   if(d.members) return Promise.all(d.members.map(function(m){ if(has(m,c)) m.capabilitiesObj[c].value=v; return has(m,c)? setCap(m.id,c,v) : null; }));
   return setCap(d.id,c,v);
@@ -976,12 +994,15 @@ function renderLights(){
     LG[gd.id]=gd; (byZone[f.zone]=byZone[f.zone]||[]).push(gd);
   });
   each(S.devices,function(d){ if(isLamp(d) && !grouped[d.id]){ (byZone[d.zone]=byZone[d.zone]||[]).push(d); } });
-  var zs=[], zl={};
-  CFG.lightZones.forEach(function(x){ var id=zoneId(x[0]); if(id && byZone[id]){ zs.push(id); zl[id]=x[1]; } });
+  var rooms=[], used={};
+  CFG.lightRooms.forEach(function(r){ var list=[]; r[1].forEach(function(zn){ var id=zoneId(zn); if(id && byZone[id]){ used[id]=1; list=list.concat(byZone[id]); } }); if(list.length) rooms.push([r[0],list]); });
+  var rest=[]; each(byZone,function(l,z){ if(!used[z]) rest=rest.concat(l); }); if(rest.length) rooms.push(['Overig',rest]);
   var h='';
-  zs.forEach(function(z){
-    var list=byZone[z].sort(function(a,b){ return a.name<b.name?-1:1; });
-    h+='<div class="zone"><div class="zh">'+esc(zl[z])+'<span><div class="chip" data-za="'+z+'" data-v="1">Alles aan</div><div class="chip" data-za="'+z+'" data-v="0">Alles uit</div></span></div><div class="lamps">';
+  rooms.forEach(function(r,ri){
+    var list=r[1].sort(function(a,b){ return a.name<b.name?-1:1; }), non=list.filter(function(d){ return cap(d,'onoff'); }).length;
+    var open = OPENR[r[0]]!==undefined ? OPENR[r[0]] : ri===0;
+    h+='<div class="room'+(open?' open':'')+'" data-r="'+esc(r[0])+'"><div class="rh"><span class="rn">'+esc(r[0])+'</span><span class="cnt'+(non?' on':'')+'">'+(non? non+' van '+list.length+' aan' : 'uit')+'</span><span class="sp"></span>'+
+       '<div class="chip" data-ra="'+ri+'" data-v="1">Aan</div><div class="chip" data-ra="'+ri+'" data-v="0">Uit</div><span class="chev">›</span></div><div class="lamps">';
     list.forEach(function(d){
       var on=cap(d,'onoff'), dim=cap(d,'dim');
       h+='<div class="lp'+(on?' on':'')+'" data-id="'+d.id+'"><div class="r1"><div class="n">'+esc(d.name)+'</div><div class="sw"></div></div>';
@@ -994,9 +1015,12 @@ function renderLights(){
     h+='</div></div>';
   });
   $('lList').innerHTML=h;
-  Array.prototype.forEach.call($('lList').querySelectorAll('[data-za]'),function(el){
-    tap(el,function(){ var z=el.getAttribute('data-za'), v=el.getAttribute('data-v')==='1', p=[];
-      (byZone[z]||[]).forEach(function(d){ d.capabilitiesObj.onoff.value=v; p.push(lampSet(d,'onoff',v)); });
+  Array.prototype.forEach.call($('lList').querySelectorAll('.room .rh'),function(el){
+    tap(el,function(e){ if(e && e.target && /chip/.test(e.target.className)) return; var r=el.parentNode, k=r.getAttribute('data-r'), o=!/ open/.test(r.className); OPENR[k]=o; r.className='room'+(o?' open':''); });
+  });
+  Array.prototype.forEach.call($('lList').querySelectorAll('[data-ra]'),function(el){
+    tap(el,function(){ var v=el.getAttribute('data-v')==='1', p=[];
+      rooms[+el.getAttribute('data-ra')][1].forEach(function(d){ d.capabilitiesObj.onoff.value=v; p.push(lampSet(d,'onoff',v)); });
       renderLights(); Promise.all(p).then(function(){ setTimeout(loadLive,800); }).catch(function(e){ showErr(e.message); }); });
   });
   Array.prototype.forEach.call($('lList').querySelectorAll('.lp'),function(el){
@@ -2120,7 +2144,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-01-v72';
+var VERSION='2026-12-01-v74';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
