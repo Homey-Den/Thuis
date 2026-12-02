@@ -63,6 +63,8 @@
   /* knoppen */
   .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;}
   .acts.acts4{grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:6px;}
+  .afb{border-radius:10px;padding:7px 10px;font-size:14px;margin:2px 0 6px;}
+  .afb.gft{background:#1f4a2a;color:#c9f5d2;} .afb.pmd{background:#5a3a12;color:#ffe0b0;}
   .bdb{background:#4a2440;border-radius:10px;padding:7px 10px;font-size:14px;margin:2px 0 6px;color:#ffd6ee;}
   .acts4 .act{height:40px;font-size:15px;padding:0 4px;} .acts4 .act .i{margin-right:5px;}
   .act{background:var(--card2);border-radius:13px;height:48px;overflow:hidden;display:flex;align-items:center;justify-content:center;
@@ -508,6 +510,7 @@
     <div class="card grow" id="todoCard">
       <div class="lbl">Taken <span style="float:right" id="todoN">meer ›</span></div>
       <div class="pn" id="pnBar"></div>
+      <div id="afBar"></div>
       <div id="bdBar"></div>
       <div id="todoTile"><div class="tdm">Laden…</div></div>
     </div>
@@ -760,6 +763,8 @@ var CFG = {
   musicZone: 'Keuken',
   motion: 'Beweging keuken',
   lightZones: [['Woonkamer','Woonkamer'],['Keuken','Keuken'],['Garage','Garage'],['Terras','Veranda'],['Tuin','Tuin'],['Voortuin','Voortuin']],
+  zrdBag: '0717200000115411',   // adres bij ZRD (Koudekerke)
+  afval: {11:['GFT-bak','gft','🌿'], 31:['PMD-bak','pmd','♻️']},
   lightRooms: [['Keuken',['Keuken']],['Woonkamer',['Woonkamer']],['Entree',['Entree']],['Kantoor',['Kantoor']],
                ['Slaapkamer & badkamer',['Slaapkamer','Badkamer','Overloop']],['Buiten',['Terras','Tuin','Voortuin']],['Garage, schuur & washok',['Garage','Schuur','Wasruimte']]],
   moodIcon: {Feestdagen:'🎄',Oosters:'🏮',Heuvels:'⛰️',Verguld:'✨',Rust:'🕯',Focus:'💡',Film:'🎬',Diner:'🍽',Helder:'☀️',Avond:'🌆'},
@@ -1969,6 +1974,18 @@ function tdSorted(){ var l=(TD.list||[]).slice();
   return out; }
 function tdRow(t,big){ var du=tdDue(t), done=!!TD.done[t.id];
   return '<div class="td'+(done?' done':'')+(big&&t.par?' sub':'')+(t.b?' bd':'')+'" data-id="'+esc(t.id)+'"><div class="ck p'+(t.b?'b':t.p)+'" data-ck="1"></div><div class="tx">'+(t.b?'🎂 ':'')+esc(t.c)+(big&&t.d?'<small>'+esc(t.d)+'</small>':'')+'</div>'+(du[0]?'<span class="du '+du[1]+'">'+du[0]+'</span>':'')+'</div>'; }
+/* ---------- afvalkalender ZRD (GFT en PMD): de dag ervoor de hele dag, op de dag zelf tot 12:00 ---------- */
+var AF=null;
+function loadAfval(){ if(DEMO) return;
+  fetch('https://zrd.nl/rest/adressen/'+CFG.zrdBag+'/afvalstromen').then(function(r){ return r.json(); }).then(function(j){
+    AF={}; (j||[]).forEach(function(x){ if(CFG.afval[x.id] && x.ophaaldatum) AF[x.id]=x.ophaaldatum; }); renderAfval(); }).catch(function(){}); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function renderAfval(){ var el=$('afBar'); if(!el) return; if(!AF){ el.innerHTML=''; return; }
+  var n=new Date(), today=ymd(n), tm=new Date(n.getTime()+864e5), tomorrow=ymd(tm), h='';
+  each(AF,function(dt,id){ var c=CFG.afval[id];
+    if(dt===tomorrow) h+='<div class="afb '+c[1]+'">'+c[2]+' Morgen <b>'+c[0]+'</b> aan de weg — vanavond buiten zetten</div>';
+    else if(dt===today && n.getHours()<12) h+='<div class="afb '+c[1]+'">'+c[2]+' Vandaag <b>'+c[0]+'</b> — staat hij buiten?</div>'; });
+  el.innerHTML=h; }
 function renderTodo(){
   if(TD.list===null) return;
   var l=tdSorted(), open=l.filter(function(t){ return !TD.done[t.id] && !t.b; }).length, main=l.filter(function(t){ return !t.par && !t.b; }).slice(0,CFG.todoMain||4);
@@ -2134,6 +2151,7 @@ function start(){
   camLoop(function(){ return doorOpen ? $('doorImg') : $('camImg'); }, function(){ return doorOpen ? 700 : 2000; });
   loadEZ(); setInterval(loadEZ, 30*60*1000);
   loadTodo(); setInterval(function(){ if(!asleep) loadTodo(); }, 60000);
+  loadAfval(); setInterval(loadAfval, 30*60000); setInterval(renderAfval, 60000);
 }
 tick(); setInterval(tick,10000);
 loadWeather(); setInterval(loadWeather, 30*60*1000);
@@ -2144,7 +2162,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-01-v74';
+var VERSION='2026-12-02-v75';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
