@@ -388,6 +388,12 @@
   .er .w{width:78px;text-align:right;font-weight:600;white-space:nowrap;} .er .w.z{color:#5c6270;font-weight:400;}
   .er .k{width:84px;text-align:right;color:var(--mut);font-size:13px;white-space:nowrap;}
   .er.bad .w{color:#ff6b6b;}
+  .fbk{display:flex;align-items:center;background:#1f2a24;border:1px solid #2d4436;border-radius:14px;padding:10px 14px;margin-bottom:10px;}
+  .fbk .ft{flex:1;min-width:0;} .fbk .ft b{font-size:16px;} .fbk .ft div{font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fbk .act{height:46px;padding:0 14px;margin-left:8px;font-size:14px;flex:none;}
+  .fbk .act.on{background:#2f6a45;color:#fff;}
+  .fbk .act.stop{background:#5a2a2a;color:#ffd0d0;}
+  .fbk input{height:44px;width:112px;margin-left:8px;border-radius:12px;border:0;background:var(--card2);color:#fff;font-size:17px;padding:0 8px;text-align:center;}
   .efeat{display:flex;margin-bottom:10px;} .ef{flex:1;background:#232a36;border:1px solid #2f3a4a;border-radius:14px;padding:12px 16px;margin-right:10px;}
   .ef:last-child{margin-right:0;} .ef span{display:block;font-size:14px;color:var(--mut);} .ef b{display:block;font-size:34px;font-weight:400;margin:2px 0;} .ef small{font-size:13px;color:var(--mut);}
   .ehd{display:flex;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding:0 6px 4px;}
@@ -647,6 +653,7 @@
   <div class="hd"><h2>Energie per apparaat</h2><div class="x" id="enClose">Sluiten</div></div>
   <div class="etop" id="enTop"></div>
   <div class="efeat" id="enFeat"></div>
+  <div class="fbk" id="fbk"></div>
   <div class="elist" id="enList"><div class="tmsg">Laden…</div></div>
   <div class="wnote">≈ = geschat door Homey · W = nu · kWh = vandaag</div>
 </div></div>
@@ -758,7 +765,7 @@ var CFG = {
   aircos: [['Airco woonkamer','Temp Woonkamer','Woonkamer'],['Airco slaapkamer','Temp Slaapkamer','Slaapkamer']],
   secA: ['Contact voordeur','Contact achterdeur','Contact schuifpui','Contact deur bijkeuken-garage','Contact garagedeur','Beweging keuken'],
   secB: ['Beweging tuin','voordeur','Contact schuurdeur','Rookmelder overloop'],
-  p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 6,
+  p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, bikeScript: 'b9be0b8a-b167-45d8-b6f7-db25b3ad7d83', todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 6,
   robot: 'Jacqueline', robotKitchenRooms: 'keuken,washok', routines: [['Stofzuigen, dan dweilen','Alles'],['Keuken dweil','Keuken'],['Woonkamer','Woonkamer'],['Begaande grond','Begane grond']],
   musicZone: 'Keuken',
   motion: 'Beweging keuken',
@@ -1669,7 +1676,7 @@ tap($('carCard'),openCar); tap($('carClose'),closeCar); tap($('carOv'),closeCar)
 
 /* ---------- energie per apparaat ---------- */
 var enTimer=null, enRefresh=null;
-function openEn(){ $('enOv').className='ov show'; $('enList').innerHTML='<div class="tmsg">Laden…</div>'; $('enTop').innerHTML='';
+function openEn(){ $('enOv').className='ov show'; renderBike(); api('GET','manager/logic/variable/').then(function(a){ if(a){ S.vars=a; renderBike(); } }); $('enList').innerHTML='<div class="tmsg">Laden…</div>'; $('enTop').innerHTML='';
   loadEn(); clearInterval(enRefresh); enRefresh=setInterval(loadEn,15000); resetIdle(); }
 function closeEn(){ $('enOv').className='ov'; clearInterval(enRefresh); clearTimeout(enTimer); }
 function liveTree(zone, out, zname){ // live vermogen per apparaat, zone voor zone
@@ -1687,6 +1694,25 @@ function loadEn(){
   .catch(function(e){ $('enList').innerHTML='<div class="tmsg">Kan energiegegevens niet ophalen.<br>'+esc(e.message)+
      (/40[13]/.test(e.message)?'<br><br>De API-sleutel van het dashboard mist nog het recht <b>Energie</b>.':'')+'</div>'; });
 }
+/* ---------- fietsaccu slim laden (HomeyScript "Fietsaccu") ---------- */
+function fbkRun(arg){ if(DEMO){ toast('Demo'); return; }
+  api('POST','app/com.athom.homeyscript/script/'+CFG.bikeScript+'/run',{args:[arg]}).then(function(r){
+    if(!r||r.success===false) throw new Error('script mislukt'); toast(String(r.returns||'ok').replace(/^wacht /,'Gepland ').replace(/^laden gestart/,'Laden gestart')); return api('GET','manager/logic/variable/'); })
+  .then(function(all){ if(all) S.vars=all; renderBike(); }).catch(function(e){ showErr('Fietsaccu: '+e.message); }); }
+function renderBike(){ var el=$('fbk'); if(!el) return; var st={stand:'uit'}; try{ st=JSON.parse(varVal('Fietsaccu status')||'{}')||st; }catch(e){}
+  var d=byName('Fietsenlader'), w=d?cap(d,'measure_power'):null, tm=function(ms){ var x=new Date(ms); return pad(x.getHours())+':'+pad(x.getMinutes()); };
+  var t='Niet actief';
+  if(st.stand==='laden') t='Laden'+(w!==null?' · '+Math.round(w)+' W':'')+(st.modus&&st.modus!=='direct'?' · '+st.modus:'');
+  if(st.stand==='wacht') t='Gepland '+tm(st.start)+(st.eindPlan?'–'+tm(st.eindPlan):'')+(st.prijs?' · gem. € '+String(st.prijs.toFixed(2)).replace('.',','):'')+(st.modus?' · '+st.modus:'');
+  if(st.stand==='vol') t='Vol ✓'+(st.klaar?' sinds '+tm(st.klaar):'');
+  var act=st.stand==='laden'||st.stand==='wacht', keep=$('fbkT')?$('fbkT').value:'07:00';
+  el.innerHTML='<div class="ft"><b>🚲 Fietsaccu</b><div>'+esc(t)+'</div></div>'+
+    '<div class="act'+(st.stand==='laden'&&st.modus==='direct'?' on':'')+'" data-b="nu">Direct laden</div>'+
+    '<div class="act'+(act&&st.modus==='goedkoopste uren'?' on':'')+'" data-b="goedkoop">Goedkoopste uren</div>'+
+    '<div class="act'+(act&&/^klaar/.test(st.modus||'')?' on':'')+'" data-b="klaar">Klaar voor</div><input type="time" id="fbkT" value="'+esc(keep)+'">'+
+    (act?'<div class="act stop" data-b="stop">Stop</div>':'');
+  Array.prototype.forEach.call(el.querySelectorAll('[data-b]'),function(b){ tap(b,function(){ var a=b.getAttribute('data-b'); if(a==='klaar') a='klaar:'+($('fbkT').value||'07:00'); fbkRun(a); }); });
+  tap($('fbkT'),function(){}); }
 function renderEn(x){
   var el=(x.rep&&x.rep.electricity)||{}, cons=(el.devices&&el.devices.consumed)||{}, rows={}, skip=/P1 Meter|Σ/;
   each(x.live,function(v,id){ if(v.type!=='device' || skip.test(v.name)) return; rows[id]={name:v.name, zone:v.zone, W:v.W, kwh:null, approx:false}; });
@@ -2162,7 +2188,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-02-v75';
+var VERSION='2026-12-03-v76';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
