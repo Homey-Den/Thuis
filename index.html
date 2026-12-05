@@ -407,6 +407,14 @@
   .pchart .pb.day .dl{position:absolute;top:-20px;left:4px;font-size:12px;color:var(--mut);white-space:nowrap;}
   .paxis{display:flex;height:22px;} .paxis div{flex:1 1 0;min-width:0;margin:0 1px;font-size:10px;color:var(--mut);text-align:center;}
   .pnote{font-size:12px;color:var(--mut);margin-top:6px;}
+  .dhl{color:var(--acc,#6fb3ff);padding:6px 4px;}
+  .dhpanel{width:1000px;height:auto;max-height:none;padding:18px 20px;}
+  .dhpanel .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;} .dhpanel .hd h2{margin:0;}
+  .dhpanel .x{font-size:16px;font-weight:500;background:rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;}
+  .dhbig{width:100%;height:440px;background:#000 center/contain no-repeat;border-radius:12px;margin-bottom:10px;}
+  .dhrow{display:flex;} .dhrow .it{flex:1;margin-right:8px;background:var(--card2);border-radius:10px;overflow:hidden;font-size:13px;}
+  .dhrow .it:last-child{margin-right:0;} .dhrow .it.sel{box-shadow:0 0 0 2px #fff;}
+  .dhrow .it i{display:block;height:92px;background:#000 center/cover no-repeat;} .dhrow .it div{padding:6px 8px;white-space:nowrap;}
   .efeat{display:flex;margin-bottom:10px;} .ef{flex:1;background:#232a36;border:1px solid #2f3a4a;border-radius:14px;padding:12px 16px;margin-right:10px;}
   .ef:last-child{margin-right:0;} .ef span{display:block;font-size:14px;color:var(--mut);} .ef b{display:block;font-size:34px;font-weight:400;margin:2px 0;} .ef small{font-size:13px;color:var(--mut);}
   .ehd{display:flex;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding:0 6px 4px;}
@@ -414,7 +422,7 @@
   /* alarmstatus */
   .alst .sh{width:13px;height:14px;vertical-align:-2px;margin-right:5px;}
   .alst{float:right;text-transform:none;letter-spacing:0;font-weight:600;padding:2px 8px;border-radius:8px;margin-top:-3px;}
-  .alst.uit{color:#c9ced8;background:#2c313c;} .alst.aan{color:#ffd0d0;background:#6b1d24;} .alst.vertrek,.alst.binnenkomst{color:#1a1300;background:#f2a93b;}
+  .alst.pauze{color:#ffe08a;background:#5a4a1c;} .alst.uit{color:#c9ced8;background:#2c313c;} .alst.aan{color:#ffd0d0;background:#6b1d24;} .alst.vertrek,.alst.binnenkomst{color:#1a1300;background:#f2a93b;}
   .ov.arm{z-index:25;background:rgba(150,80,0,.95);text-align:center;}
   .ov.arm.ok{background:rgba(20,110,60,.95);}
   .arm .ai{font-size:90px;margin-top:120px;} .arm h1{font-size:46px;margin:12px 0 8px;} .arm p{font-size:22px;opacity:.9;margin:0;}
@@ -523,7 +531,7 @@
   <!-- midden -->
   <div class="col">
     <div class="card">
-      <div class="lbl"><span>Voordeur</span><span>tik voor live ›</span></div>
+      <div class="lbl"><span>Voordeur <span id="dhLink" class="dhl">· historie ›</span></span><span>tik voor live ›</span></div>
       <div class="cam" id="camBox"><img id="camImg" alt=""><div class="tag">Live</div></div>
     </div>
     <div class="card grow" id="todoCard">
@@ -662,6 +670,12 @@
 </div></div>
 
 <!-- energie per apparaat -->
+<div class="ov" id="dhOv"><div class="panel dhpanel">
+  <div class="hd"><h2>Voordeur · laatste bezoekers</h2><div class="x" id="dhClose">Sluiten</div></div>
+  <div class="dhbig" id="dhBig"></div>
+  <div class="dhrow" id="dhRow"><div class="tmsg">Laden…</div></div>
+</div></div>
+
 <div class="ov" id="prOv"><div class="panel ppanel">
   <div class="hd"><h2>Stroomprijzen</h2><div class="x" id="prClose">Sluiten</div></div>
   <div class="psum" id="prSum"></div>
@@ -777,7 +791,7 @@ var CFG = {
   garland: 'Lampjes voortuin',
   garlandOnFlow: 'Voortuin - Lampjes aan (dashboard)',
   garlandOffFlow: 'Voortuin - Lampjes uit (dashboard + 23:00)',
-  doorbellVar: 'Deurbel', alarmVar: 'Alarm', alarmStatusVar: 'Alarm status', exitDelay: 60, entryDelay: 5, sirenVol: 70, sirenMin: 5,
+  doorbellVar: 'Deurbel', alarmVar: 'Alarm', alarmStatusVar: 'Alarm status', exitDelay: 15, entryDelay: 5, sirenVol: 70, sirenMin: 5,
   doorbellDevice: 'voordeur',
   doorShowSec: 60,
   temps: [['Temp Keuken','Keuken'],['Temp Entree','Entree'],['Temp Slaapkamer','Slaapkamer'],['Temp Kantoor','Kantoor'],
@@ -786,7 +800,7 @@ var CFG = {
   aircos: [['Airco woonkamer','Temp Woonkamer','Woonkamer'],['Airco slaapkamer','Temp Slaapkamer','Slaapkamer']],
   secA: ['Contact voordeur','Contact achterdeur','Contact schuifpui','Contact deur bijkeuken-garage','Contact garagedeur','Beweging keuken'],
   secB: ['Beweging tuin','voordeur','Contact schuurdeur','Rookmelder overloop'],
-  p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, bikeScript: 'b9be0b8a-b167-45d8-b6f7-db25b3ad7d83', todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 6,
+  p1: 'P1 Meter', enFeatured: ['Stekker airco woonkamer','Stekker airco slaapkamer','Laadpaal'], prices: 'Energieprijzen', ev: 'Laadpaal', car: 'Giorgio', hvMin: 5, dhScript: '4f55e4c0-7824-4bbe-80d7-881f7d3c4400', bikeScript: 'b9be0b8a-b167-45d8-b6f7-db25b3ad7d83', todoScript: 'f00cf87a-acef-4428-935f-a221a06e068c', todoMain: 6,
   robot: 'Jacqueline', robotKitchenRooms: 'keuken,washok', routines: [['Stofzuigen, dan dweilen','Alles'],['Keuken dweil','Keuken'],['Woonkamer','Woonkamer'],['Begaande grond','Begane grond']],
   musicZone: 'Keuken',
   motion: 'Beweging keuken',
@@ -1153,6 +1167,20 @@ function renderPrices(){
     (b?'<div>Morgen laag · hoog<b>€ '+nf(b.lo.p,2)+' · € '+nf(b.hi.p,2)+'</b>'+hm(b.lo.t)+' · '+hm(b.hi.t)+' · gem. € '+nf(b.avg,2)+'</div>':'<div>Morgen<b>nog niet bekend</b>rond 14:00</div>')+
     (best?'<div>Goedkoopste 3 uur<b>'+hm(best.t)+'–'+hm(best.t+3*3600000)+'</b>gem. € '+nf(best.p,2)+'</div>':'');
 }
+/* ---------- deurbel-historie (HomeyScript "Deurbel historie", laatste 5 met foto) ---------- */
+var DH=[];
+function openDH(){ $('dhOv').className='ov show'; resetIdle(); $('dhRow').innerHTML='<div class="tmsg">Laden…</div>'; $('dhBig').style.backgroundImage='';
+  if(DEMO){ DH=[{t:Date.now()-6e5,type:'bel',img:'giorgio.png'},{t:Date.now()-9e7,type:'persoon',img:'giorgio.png'}]; renderDH(0); return; }
+  api('POST','app/com.athom.homeyscript/script/'+CFG.dhScript+'/run',{args:['lijst']}).then(function(r){ DH=JSON.parse((r&&r.returns)||'[]')||[]; renderDH(0); })
+  .catch(function(e){ $('dhRow').innerHTML='<div class="tmsg">Kon historie niet laden</div>'; }); }
+function closeDH(){ $('dhOv').className='ov'; DH=[]; $('dhBig').style.backgroundImage=''; $('dhRow').innerHTML=''; }
+function renderDH(sel){
+  if(!DH.length){ $('dhRow').innerHTML='<div class="tmsg">Nog geen bezoekers opgeslagen</div>'; return; }
+  var h='', days=['zo','ma','di','wo','do','vr','za'];
+  DH.forEach(function(x,i){ var d=new Date(x.t), today=new Date().toDateString()===d.toDateString();
+    h+='<div class="it'+(i===sel?' sel':'')+'" data-i="'+i+'"><i style="background-image:url('+x.img+')"></i><div>'+(x.type==='bel'?'🔔 Aangebeld':'🚶 Persoon')+'<br>'+(today?'vandaag':days[d.getDay()]+' '+d.getDate()+'-'+(d.getMonth()+1))+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</div></div>'; });
+  $('dhRow').innerHTML=h; $('dhBig').style.backgroundImage='url('+DH[sel].img+')';
+  Array.prototype.forEach.call($('dhRow').querySelectorAll('.it'),function(el){ tap(el,function(){ renderDH(+el.getAttribute('data-i')); }); }); }
 function renderEnergy(){
   var p1=byName(CFG.p1), pr=byName(CFG.prices);
   var w=cap(p1,'measure_power');
@@ -1437,7 +1465,7 @@ function renderFavs(){
 
 /* ---------- schermen wisselen ---------- */
 var cur=1, mapTimer=null, idleT=null;
-function idleHome(){ if(cur!==1) go(1); closePrices(); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); closeSec(); }
+function idleHome(){ if(cur!==1) go(1); closePrices(); closeDH(); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); closeSec(); }
 function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(idleHome,180000); }
 document.addEventListener('touchstart',resetIdle,{passive:true}); document.addEventListener('mousedown',resetIdle);
 function go(n){
@@ -1550,6 +1578,7 @@ function pollAlarm(){
     var s=(a&&a.value)||'';
     if(s && s!==alarmOn) showAlarm(s); else if(!s && alarmOn) hideAlarm();
     if(st) armState(String(st.value||'uit'));
+    var pz=null; each(all||{},function(v){ if(v.name==='Alarm pauze tot') pz=v; }); pauseLbl(pz?Number(pz.value)||0:0);
     renderPicnic(); renderActs();
   }).catch(function(){}).then(function(){ alBusy=false; });
 }
@@ -1570,11 +1599,15 @@ function armState(s){
     armTimer=setTimeout(armClose,4000);
   } else armClose();
 }
+var pauseUntil=0;
+function pauseLbl(t){ pauseUntil=t; var e=$('alState'); if(!e || armSt!=='uit') return;
+  if(t>Date.now()){ var d=new Date(t); e.innerHTML='⏸ PAUZE tot '+pad(d.getHours())+':'+pad(d.getMinutes()); e.className='alst pauze'; }
+  else if(/pauze/.test(e.className)){ armSt=null; armState('uit'); } }
 function armTick(){
   var dur = armSt==='vertrek' ? CFG.exitDelay : CFG.entryDelay, left=Math.max(0, Math.ceil(dur-(Date.now()-armSince)/1000));
   if(armHidden){ $('alState').textContent=(armSt==='vertrek'?'⏳ Alarm over ':'⚠︎ ')+left+' s'; return; }
   if(armSt==='vertrek') armShow('', '🔒','Alarm wordt ingeschakeld','Verlaat het huis en sluit de deur',left);
-  else armShow('', '⚠︎','Schakel het alarm uit','Druk op ▢ op de sleutelhanger',left);
+  else armShow('', '⚠︎','Schakel het alarm uit','Druk op de alarmknop of gebruik de Homey-app',left);
   if(left<=0) clearInterval(armTimer);
 }
 function armShow(cls,ic,t,p,cd){ $('armIc').textContent=ic; $('armT').textContent=t; $('armP').textContent=p; $('armCd').textContent=cd===''?'':cd;
@@ -1649,6 +1682,7 @@ tap($('door'),hideDoor);
 tap($('tempCard'),openTemps);
 tap($('clockCard'),openWx);
 tap($('eCard'),openEn);
+tap($('dhLink'),openDH); tap($('dhClose'),closeDH); tap(document.querySelector('.dhpanel'),function(){}); tap($('dhOv'),closeDH);
 tap($('chart'),openPrices); tap($('pNow'),openPrices); tap($('prClose'),closePrices); tap(document.querySelector('.ppanel'),function(){}); tap($('prOv'),closePrices);
 tap($('enClose'),closeEn);
 tap($('enOv'),closeEn);
@@ -2245,7 +2279,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-05-v77';
+var VERSION='2026-12-05-v80';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
