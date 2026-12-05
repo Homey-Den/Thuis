@@ -394,6 +394,19 @@
   .fbk .act.on{background:#2f6a45;color:#fff;}
   .fbk .act.stop{background:#5a2a2a;color:#ffd0d0;}
   .fbk input{height:44px;width:112px;margin-left:8px;border-radius:12px;border:0;background:var(--card2);color:#fff;font-size:17px;padding:0 8px;text-align:center;}
+  .ppanel{width:1000px;height:auto;max-height:none;display:flex;flex-direction:column;padding:18px 20px;}
+  .ppanel .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;} .ppanel .hd h2{margin:0;}
+  .ppanel .x{font-size:16px;font-weight:500;background:rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;}
+  .psum{display:flex;margin:6px 0 14px;} .psum div{flex:1;background:var(--card2);border-radius:12px;padding:10px 14px;margin-right:10px;font-size:12px;color:var(--mut);} .psum div:last-child{margin-right:0;} .psum b{display:block;font-size:17px;white-space:nowrap;color:var(--txt);margin-top:2px;}
+  .pchart{height:380px;display:flex;align-items:flex-end;position:relative;padding-top:24px;border-bottom:1px solid #3a4250;}
+  .pchart .pb{flex:1 1 0;min-width:0;margin:0 1px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;}
+  .pchart .pb i{display:block;border-radius:3px 3px 0 0;}
+  .pchart .pb.now i{box-shadow:0 0 0 2px #fff;}
+  .pchart .pb .pv{position:absolute;left:-6px;right:-6px;text-align:center;font-size:10px;color:var(--txt);}
+  .pchart .pb.day{border-left:2px dashed #55606f;}
+  .pchart .pb.day .dl{position:absolute;top:-20px;left:4px;font-size:12px;color:var(--mut);white-space:nowrap;}
+  .paxis{display:flex;height:22px;} .paxis div{flex:1 1 0;min-width:0;margin:0 1px;font-size:10px;color:var(--mut);text-align:center;}
+  .pnote{font-size:12px;color:var(--mut);margin-top:6px;}
   .efeat{display:flex;margin-bottom:10px;} .ef{flex:1;background:#232a36;border:1px solid #2f3a4a;border-radius:14px;padding:12px 16px;margin-right:10px;}
   .ef:last-child{margin-right:0;} .ef span{display:block;font-size:14px;color:var(--mut);} .ef b{display:block;font-size:34px;font-weight:400;margin:2px 0;} .ef small{font-size:13px;color:var(--mut);}
   .ehd{display:flex;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding:0 6px 4px;}
@@ -649,6 +662,14 @@
 </div></div>
 
 <!-- energie per apparaat -->
+<div class="ov" id="prOv"><div class="panel ppanel">
+  <div class="hd"><h2>Stroomprijzen</h2><div class="x" id="prClose">Sluiten</div></div>
+  <div class="psum" id="prSum"></div>
+  <div class="pchart" id="prChart"></div>
+  <div class="paxis" id="prAxis"></div>
+  <div class="pnote">Prijs per kWh incl. belastingen (gelijkgezet aan jouw huidige tarief) · de tarieven voor morgen komen rond 14:00</div>
+</div></div>
+
 <div class="ov" id="enOv"><div class="panel epanel">
   <div class="hd"><h2>Energie per apparaat</h2><div class="x" id="enClose">Sluiten</div></div>
   <div class="etop" id="enTop"></div>
@@ -1070,7 +1091,7 @@ function fmtT(v){ return v===null||v===undefined ? '--' : (Math.round(v*10)/10).
 /* ---------- energie ---------- */
 var EZ={day:null,list:[]};
 function loadEZ(){
-  if(DEMO){ return; }
+  if(DEMO){ var d0=new Date(); d0.setHours(0,0,0,0); EZ.list=[]; for(var i=0;i<48;i++) EZ.list.push({t:d0.getTime()+i*3600000, p:0.18+0.12*Math.sin((i-9)/24*6.28)+(i%24>16&&i%24<20?0.1:0)}); return; }
   var d=new Date(), y=new Date(d.getTime()-86400000), t=new Date(d.getTime()+2*86400000);
   function iso(x){ return x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1)+'-'+pad(x.getUTCDate()); }
   var u='https://api.energyzero.nl/v1/energyprices?fromDate='+iso(y)+'T00:00:00.000Z&tillDate='+iso(t)+'T00:00:00.000Z&interval=4&usageType=1&inclBtw=true';
@@ -1100,6 +1121,37 @@ function findMoney(kind){ // Power by the Hour kostenapparaat (stroom of gas), a
     var isGas = drv.indexOf('gas')>=0 || /gas/i.test(d.name);
     if((kind==='gas')===isGas) r=d; } });
   return r;
+}
+/* ---------- grafiek met alle bekende stroomprijzen ---------- */
+function openPrices(){ $('prOv').className='ov show'; renderPrices(); resetIdle(); }
+function closePrices(){ $('prOv').className='ov'; }
+function renderPrices(){
+  var pr=byName(CFG.prices), now=cap(pr,'meter_price_h0'), hs=new Date(); hs.setMinutes(0,0,0); var t0=hs.getTime();
+  var d0=new Date(); d0.setHours(0,0,0,0); var start=d0.getTime();
+  var ezNow=null; EZ.list.forEach(function(x){ if(x.t===t0) ezNow=x.p; });
+  var off=(ezNow!==null&&now!==null)? now-ezNow : 0;
+  var L=EZ.list.filter(function(x){ return x.t>=start; }).sort(function(a,b){ return a.t-b.t; }).map(function(x){ return {t:x.t,p:x.p+off}; });
+  if(!L.length){ $('prChart').innerHTML='<div class="tmsg">Prijzen laden…</div>'; $('prAxis').innerHTML=''; $('prSum').innerHTML=''; return; }
+  var mn=99,mx=-99; L.forEach(function(x){ mn=Math.min(mn,x.p); mx=Math.max(mx,x.p); });
+  var base=Math.min(0,mn), H=340, shown={}, h='', ax='';
+  var tom=L.filter(function(x){ return x.t>=start+86400000; }), today=L.filter(function(x){ return x.t<start+86400000; });
+  L.forEach(function(x,i){
+    var dt=new Date(x.t), hr=dt.getHours(), ht=Math.max(3,Math.round(H*(x.p-base)/Math.max(0.0001,mx-base)));
+    var dayStart = hr===0 && i>0, isNow=x.t===t0, past=x.t<t0;
+    h+='<div class="pb'+(isNow?' now':'')+(dayStart?' day':'')+'">'+(dayStart?'<span class="dl">Morgen</span>':'')+
+       ((isNow||((x.p===mn||x.p===mx)&&!shown[x.p]&&(shown[x.p]=1)))?'<span class="pv" style="bottom:'+(ht+3)+'px">'+nf(x.p,2)+'</span>':'')+
+       '<i style="height:'+ht+'px;background:'+PCOL[priceCls(x.p,mn,mx)]+(past?';opacity:.35':'')+'"></i></div>';
+    ax+='<div>'+(hr%3===0?pad(hr):'')+'</div>';
+  });
+  $('prChart').innerHTML=h; $('prAxis').innerHTML=ax;
+  function st(a){ if(!a.length) return null; var lo=a[0],hi=a[0],sum=0; a.forEach(function(x){ if(x.p<lo.p) lo=x; if(x.p>hi.p) hi=x; sum+=x.p; }); return {lo:lo,hi:hi,avg:sum/a.length}; }
+  var a=st(today), b=st(tom), fut=L.filter(function(x){ return x.t>=t0; }), best=null;
+  for(var i=0;i+3<=fut.length;i++){ var s3=(fut[i].p+fut[i+1].p+fut[i+2].p)/3; if(!best||s3<best.p) best={t:fut[i].t,p:s3}; }
+  var hm=function(t){ return pad(new Date(t).getHours())+':00'; };
+  $('prSum').innerHTML='<div>Nu<b>€ '+nf(now!==null?now:(fut[0]&&fut[0].p),2)+'</b></div>'+
+    (a?'<div>Vandaag laag · hoog<b>€ '+nf(a.lo.p,2)+' · € '+nf(a.hi.p,2)+'</b>'+hm(a.lo.t)+' · '+hm(a.hi.t)+' · gem. € '+nf(a.avg,2)+'</div>':'')+
+    (b?'<div>Morgen laag · hoog<b>€ '+nf(b.lo.p,2)+' · € '+nf(b.hi.p,2)+'</b>'+hm(b.lo.t)+' · '+hm(b.hi.t)+' · gem. € '+nf(b.avg,2)+'</div>':'<div>Morgen<b>nog niet bekend</b>rond 14:00</div>')+
+    (best?'<div>Goedkoopste 3 uur<b>'+hm(best.t)+'–'+hm(best.t+3*3600000)+'</b>gem. € '+nf(best.p,2)+'</div>':'');
 }
 function renderEnergy(){
   var p1=byName(CFG.p1), pr=byName(CFG.prices);
@@ -1228,7 +1280,7 @@ function groupOf(d){ // alle Sonos-spelers in dezelfde groep (incl. d zelf)
   return out.length?out:[d];
 }
 function groupVol(list){ var s=0,n=0; list.forEach(function(o){ var v=cap(o,'volume_set'); if(v!==null){ s+=v; n++; } }); return n? s/n : null; }
-var ART={}, ITA={};
+var ART={}, ITA={}, R2LOGO='https://cdn-radiotime-logos.tunein.com/s9483q.png';   // NPO Radio 2 (zelfde logo dat Sonos gebruikt)
 // Sonos (cloud) werkt de albumhoes in Homey niet altijd bij: dan is het plaatje ouder dan het nummer
 function artStale(d){ var t=(d.capabilitiesObj&&d.capabilitiesObj.speaker_track)||{}, im=(d.images||[]).filter(function(i){ return i.id==='albumart'; })[0];
   var iu=im&&im.imageObj&&im.imageObj.lastUpdated, tu=t.lastUpdated?Date.parse(t.lastUpdated)||t.lastUpdated:0;
@@ -1250,8 +1302,12 @@ function renderMusic(){
   if(u && !isRadio && tr.a && artStale(d)){ var it=itunesArt(tr.a,tr.t); u= it || null; }
   if(u && ART[u]===undefined){ ART[u]=null; var im=new Image(); im.onload=function(){ ART[u]= im.width>2; renderMusic(); }; im.onerror=function(){ ART[u]=false; renderMusic(); }; im.src=u; }
   var ok= u && ART[u]===true && tr.a;
+  // Radio 2: altijd het zenderlogo, ook als de muziek uit staat
+  var r2=/radio\s*2/i.test((tr.t||'')+' '+(tr.a||'')+' '+(cap(d,'speaker_track')||'')+' '+(cap(d,'speaker_artist')||''));
+  if(r2 && R2LOGO){ $('mArt').style.backgroundImage='url("'+R2LOGO+'")'; $('mArt').textContent=''; }
+  else {
   $('mArt').style.backgroundImage= ok ? 'url("'+(SNAP?window.__snapMap(u):u)+'")' : '';
-  $('mArt').textContent= ok ? '' : (isRadio?'📻':'♪');
+  $('mArt').textContent= ok ? '' : (isRadio?'📻':'♪'); }
   $('mPlay').innerHTML= pl? PAUSE : PLAY;
   var sh=cap(d,'speaker_shuffle'), radio=!cap(d,'speaker_album');
   $('mShuf').style.display= (has(d,'speaker_shuffle') && !radio) ? '' : 'none';
@@ -1381,7 +1437,7 @@ function renderFavs(){
 
 /* ---------- schermen wisselen ---------- */
 var cur=1, mapTimer=null, idleT=null;
-function idleHome(){ if(cur!==1) go(1); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); closeSec(); }
+function idleHome(){ if(cur!==1) go(1); closePrices(); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); closeSec(); }
 function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(idleHome,180000); }
 document.addEventListener('touchstart',resetIdle,{passive:true}); document.addEventListener('mousedown',resetIdle);
 function go(n){
@@ -1593,6 +1649,7 @@ tap($('door'),hideDoor);
 tap($('tempCard'),openTemps);
 tap($('clockCard'),openWx);
 tap($('eCard'),openEn);
+tap($('chart'),openPrices); tap($('pNow'),openPrices); tap($('prClose'),closePrices); tap(document.querySelector('.ppanel'),function(){}); tap($('prOv'),closePrices);
 tap($('enClose'),closeEn);
 tap($('enOv'),closeEn);
 tap(document.querySelector('.epanel'),function(){});
@@ -2188,7 +2245,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-03-v76';
+var VERSION='2026-12-05-v77';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
