@@ -1444,7 +1444,7 @@ function loadFavs(){
   var d=musicDev(); if(!d) return;
   var uri='homey:device:'+d.id;
   api('GET','manager/flow/flowcardaction/'+uri+'/'+uri+':cloud_play_sonos_favorite/autocomplete?name=favorite&query=').then(function(list){
-    S.favs=list||[]; renderFavs();
+    S.favs=(list||[]).filter(function(f){ return !/^(top tracks)$/i.test(f.name||'') && !/tunein/i.test(f.description||''); }); renderFavs();
   }).catch(function(){});
 }
 function renderFavs(){
@@ -2279,7 +2279,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-05-v80';
+var VERSION='2026-12-08-v81';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
