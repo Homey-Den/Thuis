@@ -2084,7 +2084,9 @@ function tdDue(t){ var d=tdDay(t.due); if(!d) return ['',''];
   var txt= diff<0? (diff===-1?'gisteren':(-diff)+' dagen te laat') : diff===0?'vandaag'+hm : diff===1?'morgen'+hm : diff<7? DAYS[d.getDay()].slice(0,2)+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3)+hm : d.getDate()+' '+MON[d.getMonth()].slice(0,3)+hm;
   if(t.b) return [diff===0?'vandaag 🎉':txt, diff===0?'today':'bday'];
   return [(t.rec?'↻ ':'')+txt, diff<0?'late':diff===0?'today':'']; }
-function tdSorted(){ var l=(TD.list||[]).slice();
+function tdVis(t){ var d=tdDay(t.due); if(!d) return true; var n=new Date(), a=new Date(n.getFullYear(),n.getMonth(),n.getDate()), b=new Date(d.getFullYear(),d.getMonth(),d.getDate()); return Math.round((b-a)/86400000)<=1; }  // taken met datum: pas vanaf de dag ervoor zichtbaar (te laat blijft zichtbaar)
+function tdSorted(){ var all=TD.list||[], hid={}; all.forEach(function(t){ if(!tdVis(t)) hid[t.id]=1; });
+  var l=all.filter(function(t){ return !hid[t.id] && !(t.par && hid[t.par]); });
   l.sort(function(x,y){ var a=tdDay(x.due), b=tdDay(y.due); if(a&&b) return a-b; if(a) return -1; if(b) return 1; return (y.p-x.p)||(x.o-y.o); });
   var top=l.filter(function(t){ return !t.par; }), out=[];
   top.forEach(function(t){ out.push(t); l.forEach(function(c){ if(c.par===t.id) out.push(c); }); });
@@ -2284,7 +2286,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-15-v82';
+var VERSION='2026-12-16-v83';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
