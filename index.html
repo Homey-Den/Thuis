@@ -63,6 +63,8 @@
   /* knoppen */
   .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;}
   .acts.acts4{grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:6px;}
+  #netOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(10,10,14,.92);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;}
+  #netOv b{font-size:44px;margin-top:18px;} #netOv span{font-size:22px;color:#bbb;margin-top:8px;} #netOv i{font-style:normal;font-size:15px;color:#777;margin-top:26px;}
   .afb{border-radius:10px;padding:7px 10px;font-size:14px;margin:2px 0 6px;display:flex;align-items:center;}
   .afb span{flex:1;} .afb .afx{flex:none;margin-left:10px;padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.15);font-weight:600;font-size:13px;}
   .afb.gft{background:#1f4a2a;color:#c9f5d2;} .afb.pmd{background:#5a3a12;color:#ffe0b0;}
@@ -908,9 +910,18 @@ function applyOvr(){ var now=Date.now(); each(OVR,function(cs,id){ var d=S.devic
 function loadLive(){
   return Promise.all([ api('GET','manager/devices/device/'), api('GET','manager/users/user/') ]).then(function(r){
     S.devices=r[0]||{}; applyOvr(); var u=[]; each(r[1]||{},function(x){u.push(x);}); S.users=u;
-    renderAll();
-  }).catch(function(e){ showErr('Geen verbinding met Homey: '+e.message); });
+    renderAll(); netState(true);
+  }).catch(function(e){ netState(false); if(NET.fail<2) showErr('Geen verbinding met Homey: '+e.message); });
 }
+// Groot "geen wifi"-scherm als Homey 2x achter elkaar niet bereikbaar is (of iOS meldt geen netwerk)
+var NET={fail:0, ok:Date.now(), hideTill:0};
+function netState(ok){ if(ok){ NET.fail=0; NET.ok=Date.now(); } else NET.fail++; netShow(); }
+function netShow(){ var el=$('netOv'); if(!el) return;
+  if(!el._b){ el._b=1; el.addEventListener('click',function(e){ e.stopPropagation(); NET.hideTill=Date.now()+60000; netShow(); }); }
+  var off=(NET.fail>=2 || navigator.onLine===false) && !DEMO && Date.now()>NET.hideTill;
+  el.style.display= off? 'flex':'none';
+  if(off){ var m=Math.round((Date.now()-NET.ok)/60000); $('netSub').textContent= navigator.onLine===false? 'Wifi is weg — iPad heeft geen netwerk' : 'Homey niet bereikbaar'+(m>0?' · al '+m+' min':''); } }
+window.addEventListener('online',function(){ netShow(); loadLive(); }); window.addEventListener('offline',netShow);
 function zoneId(name){ var r=null; each(S.zones,function(z,k){ if(z.name===name) r=k; }); return r; }
 function lightsIn(zoneName){
   var zid=zoneId(zoneName), out=[];
@@ -1448,6 +1459,18 @@ function loadFavs(){
     S.favs=(list||[]).filter(function(f){ return !/^(top tracks)$/i.test(f.name||'') && !/tunein/i.test(f.description||''); }); renderFavs();
   }).catch(function(){});
 }
+// favoriet afspelen met controle: na 7 s kijken of de speaker echt is omgeschakeld, zo niet één keer opnieuw proberen
+function playFav(d,f,poging){
+  var sig=function(){ var x=S.devices[d.id]||d; return (cap(x,'speaker_track')||'')+'|'+(cap(x,'speaker_artist')||''); }, voor=sig();
+  runCard(d.id,'cloud_play_sonos_favorite',{favorite:f}).then(function(){
+    setTimeout(loadLive,2500);
+    setTimeout(function(){ api('GET','manager/devices/device/'+d.id).then(function(n){
+      S.devices[d.id]=n; var na=sig(), nm=(f.name||'').toLowerCase(), ok= cap(n,'speaker_playing') && (na!==voor || na.toLowerCase().indexOf(nm)>=0);
+      if(ok){ loadLive(); return; }
+      if(poging<2){ toast(f.name+': nog niet gestart, opnieuw…'); playFav(d,f,2); }
+      else showErr(f.name+' start niet op '+d.name+'. Probeer het nog eens of kies een andere speaker.');
+    }).catch(function(){}); },7000);
+  }).catch(function(e){ if(poging<2){ playFav(d,f,2); } else showErr(e.message); }); }
 function renderFavs(){
   var h='';
   S.favs.forEach(function(f,i){
@@ -1459,7 +1482,7 @@ function renderFavs(){
     tap(el,function(){
       var f=S.favs[+el.getAttribute('data-i')], d=S.devices[target]; if(!d) return;
       toast(f.name+' op '+d.name);
-      runCard(d.id,'cloud_play_sonos_favorite',{favorite:f}).then(function(){ setTimeout(loadLive,2500); }).catch(function(e){ showErr(e.message); });
+      playFav(d,f,1);
     });
   });
 }
@@ -1467,7 +1490,11 @@ function renderFavs(){
 /* ---------- schermen wisselen ---------- */
 var cur=1, mapTimer=null, idleT=null;
 function idleHome(){ if(cur!==1) go(1); closePrices(); closeDH(); closeCar(); closeEn(); closeWx(); closeTemps(); closeTodo(); closeSec(); }
-function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(idleHome,180000); }
+var lastTouch=Date.now();
+function resetIdle(){ lastTouch=Date.now(); clearTimeout(idleT); idleT=setTimeout(idleHome,180000); }
+// Vangnet: iOS bevriest timers als het scherm uit gaat. Daarom ook op de klok controleren (elke 15 s en bij wakker worden).
+function idleCheck(){ if(Date.now()-lastTouch>=180000){ lastTouch=Date.now(); idleHome(); } }
+setInterval(idleCheck,15000);
 document.addEventListener('touchstart',resetIdle,{passive:true}); document.addEventListener('mousedown',resetIdle);
 function go(n){
   cur=n; resetIdle();
@@ -1543,7 +1570,7 @@ function camLoop(getEl, getDelay){
 /* ---------- scherm slapen bij geen beweging ---------- */
 var lastMotion=Date.now(), asleep=false, motionId=null;
 function wake(){ lastMotion=Date.now(); if(asleep){ asleep=false; $('sleep').className='sleep'; loadLive(); } }
-function goSleep(){ if(SNAP||asleep||doorOpen) return; asleep=true; $('sleep').className='sleep show'; go(1); }
+function goSleep(){ if(SNAP||asleep||doorOpen) return; asleep=true; $('sleep').className='sleep show'; idleHome(); }
 function pollMotion(){
   if(!motionId){ var m=byName(CFG.motion); if(m) motionId=m.id; else return; }
   api('GET','manager/devices/device/'+motionId).then(function(d){
@@ -1552,7 +1579,7 @@ function pollMotion(){
   if(!asleep && Date.now()-lastMotion > CFG.sleepMin*60000) goSleep();
 }
 document.addEventListener('touchstart',function(){ if(!asleep) lastMotion=Date.now(); },true);
-document.addEventListener('visibilitychange',function(){ if(!document.hidden){ wake(); loadLive(); } });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ idleCheck(); wake(); loadLive(); } });
 window.addEventListener('pageshow',function(){ wake(); });
 $('sleep').addEventListener('click',function(e){ e.stopPropagation(); wake(); });
 
@@ -2276,6 +2303,7 @@ function start(){
   loadEZ(); setInterval(loadEZ, 30*60*1000);
   loadTodo(); setInterval(function(){ if(!asleep) loadTodo(); }, 60000);
   loadAfval(); setInterval(loadAfval, 30*60000); setInterval(renderAfval, 60000);
+  setInterval(netShow, 15000);
 }
 tick(); setInterval(tick,10000);
 loadWeather(); setInterval(loadWeather, 30*60*1000);
@@ -2286,7 +2314,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-16-v83';
+var VERSION='2026-12-17-v86';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
@@ -2339,5 +2367,6 @@ function demoCam(){ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponen
 if(SNAP) window.__fn={go:go,openCar:openCar,openEn:openEn,openWx:openWx,openRain:openRain,open24:open24,openWind5:openWind5,open7:open7,openSunTide:openSunTide,openFell:openFell,openTodo:openTodo,openSec:openSec,openTemps:openTemps,idleHome:idleHome};
 })();
 </script>
+<div id="netOv"><svg width="260" height="260" viewBox="0 0 24 24" fill="none" stroke="#ff5a5a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="#ff5a5a"/><line x1="3" y1="3" x2="21" y2="21"/></svg><b>Geen verbinding</b><span id="netSub">Homey niet bereikbaar</span><i>Tik om 1 minuut te verbergen</i></div>
 </body>
 </html>
