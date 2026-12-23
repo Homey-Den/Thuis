@@ -1743,7 +1743,7 @@ function renderCar(){
   var col= p===null? '#5c6270' : p>=30? 'var(--ok)' : p>=15? '#f59e0b' : 'var(--bad)';
   var upd=Math.max(capT(d,'measure_battery'),capT(d,'fiat_vehicle_measurement_distance_to_empty'),capT(d,'fiat_vehicle_measurement_odometer'));
   var stTxt= charging? 'Laadt'+(tFull? ' · vol over '+minTxt(tFull):'') : plugged? 'Aangesloten, laadt niet' : 'Niet aangesloten';
-  var est=varVal('Giorgio schatting'), showEst= plugged && est!==null && p!==null && Math.round(est)>Math.round(p);
+  var est=varVal('Giorgio schatting'), showEst= charging && est!==null && p!==null && Math.round(est)>Math.round(p);
   var pTxt= p===null?'--%' : showEst? '≈'+Math.round(est)+'%' : Math.round(p)+'%', pBar= showEst? est : (p||0);
   var hv=hvLeft(), hvTxt= hv? '🔥 Voorverwarmen gestart om '+whenTxt(hv) : '';
   [['carPct','carKm','carPlug','carBar','hvB'],['cPct','cKm','cPlug','cBar','hvB2']].forEach(function(ids){
@@ -2315,7 +2315,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-20-v87';
+var VERSION='2026-12-23-v88';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
