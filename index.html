@@ -801,6 +801,7 @@ var CFG = {
   temps: [['Temp Keuken','Keuken'],['Temp Entree','Entree'],['Temp Slaapkamer','Slaapkamer'],['Temp Kantoor','Kantoor'],
           ['Temp Wasruimte','Wasruimte'],['Temp Garage','Garage'],['Temp Domein Jes','Domein Jes']],
   mainTemp: 'Temp Woonkamer',
+  acTimerScript: '1659226e-44bd-4906-8542-37a62d7c0e7e',
   aircos: [['Airco woonkamer','Temp Woonkamer','Woonkamer'],['Airco slaapkamer','Temp Slaapkamer','Slaapkamer']],
   secA: ['Contact voordeur','Contact achterdeur','Contact schuifpui','Contact deur bijkeuken-garage','Contact garagedeur','Beweging keuken'],
   secB: ['Beweging tuin','voordeur','Contact schuurdeur','Rookmelder overloop'],
@@ -2245,7 +2246,12 @@ function renderClim(){
   $('climTile').innerHTML=h;
   if($('tempOv').className.indexOf('show')>=0) renderKlimaat();
 }
-var pendT={}, pendTmr={};
+var pendT={}, pendTmr={}, ACT={};
+function acTimer(arg){ var p;
+  if(DEMO){ var m=arg.split(':'); if(m[0]==='set') ACT[m[1]]=Date.now()+m[2]*60000; else if(m[0]==='cancel') delete ACT[m[1]]; p=Promise.resolve(JSON.stringify(ACT)); }
+  else p=api('POST','app/com.athom.homeyscript/script/'+CFG.acTimerScript+'/run',{args:[arg]}).then(function(r){ if(!r||!r.success) throw new Error('timer-script fout'); return r.returns; });
+  return p.then(function(j){ ACT=JSON.parse(j||'{}')||{}; if($('tempOv').className.indexOf('show')>=0) renderKlimaat(); })
+    .catch(function(e){ showErr('Uit-timer: '+e.message); }); }
 function renderKlimaat(){
   var out=null, h='';
   CFG.aircos.forEach(function(a,i){ var ac=byName(a[0]); if(!ac) return; var t=tempOf(a[1],ac), on=acOn(ac), mode=cap(ac,'thermostat_mode'), fan=cap(ac,'thermostat_fan_speed');
@@ -2260,7 +2266,10 @@ function renderKlimaat(){
         '<div class="chip'+(cap(ac,'thermostat_eco')?' sel':'')+'" data-ac="'+i+'" data-k="eco">🌱 Eco</div>'+
         '<div class="chip'+(cap(ac,'thermostat_boost')?' sel':'')+'" data-ac="'+i+'" data-k="boost">🚀 Turbo</div>'+
         '<div class="chip'+(cap(ac,'thermostat_swing_mode')&&cap(ac,'thermostat_swing_mode')!=='off'?' sel':'')+'" data-ac="'+i+'" data-k="swing">↕ Lamellen bewegen</div>'+
-      '</div></div></div>'; });
+      '</div>'+(on? '<div class="l">Uitschakelen</div><div class="chips">'+(ACT[ac.id]?
+        '<div class="chip sel">⏱ uit om '+pad(new Date(ACT[ac.id]).getHours())+':'+pad(new Date(ACT[ac.id]).getMinutes())+'</div><div class="chip" data-ac="'+i+'" data-k="tcan">✕ Annuleren</div>' :
+        [1,2,5].map(function(u){ return '<div class="chip" data-ac="'+i+'" data-k="tmr" data-v="'+(u*60)+'">over '+u+' uur</div>'; }).join(''))+'</div>' : '')+
+      '</div></div>'; });
   $('kAc').innerHTML=h;
   $('kSub').textContent= out===null? '' : 'Buiten '+fmtT(out);
   var g='';
@@ -2277,6 +2286,8 @@ tap($('kAc'),function(e){ var el=e.target; while(el && el!==$('kAc') && !el.getA
   if(k==='pow'){ if(acOn(d)) acSet(d,'onoff',false); else { if(cap(d,'thermostat_mode')==='off') acSet(d,'thermostat_mode','heat'); acSet(d,'onoff',true); } }
   else if(k==='mode'){ if(!cap(d,'onoff')) acSet(d,'onoff',true); acSet(d,'thermostat_mode',v); }
   else if(k==='fan') acSet(d,'thermostat_fan_speed',v);
+  else if(k==='tmr') acTimer('set:'+d.id+':'+v);
+  else if(k==='tcan') acTimer('cancel:'+d.id);
   else if(k==='eco') acSet(d,'thermostat_eco',!cap(d,'thermostat_eco'));
   else if(k==='boost') acSet(d,'thermostat_boost',!cap(d,'thermostat_boost'));
   else if(k==='swing') acSet(d,'thermostat_swing_mode', cap(d,'thermostat_swing_mode')&&cap(d,'thermostat_swing_mode')!=='off'?'off':'vertical');
@@ -2286,7 +2297,7 @@ tap($('kAc'),function(e){ var el=e.target; while(el && el!==$('kAc') && !el.getA
 });
 var tTimer=null;
 function kKeep(){ resetIdle(); }
-function openTemps(){ $('tempOv').className='ov show'; renderKlimaat(); kKeep(); }
+function openTemps(){ $('tempOv').className='ov show'; renderKlimaat(); kKeep(); acTimer('list'); }
 function closeTemps(){ $('tempOv').className='ov'; clearTimeout(tTimer); }
 
 /* ---------- start ---------- */
@@ -2315,7 +2326,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-23-v88';
+var VERSION='2026-12-23-v89';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
