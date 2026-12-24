@@ -557,6 +557,9 @@
   .away{position:fixed;left:0;top:0;right:0;bottom:0;z-index:23;background:#000;display:none;} .away.show{display:block;}
   .ov.alarm .ai{font-size:72px;margin-top:34px;} .ov.alarm h1{font-size:58px;margin:4px 0;} #alList{width:640px;margin:18px auto 0;text-align:left;} #alList div{display:flex;align-items:center;background:rgba(0,0,0,.28);border-radius:12px;height:48px;padding:0 20px;margin-bottom:7px;font-size:21px;} #alList b{width:86px;font-weight:500;opacity:.8;} #alList span{flex:1;font-weight:600;} #alList i{font-style:normal;font-size:17px;opacity:.85;}
   .alarm .stop{margin-top:22px;padding:17px 44px;} .alarm .mute{margin-top:14px;}
+  .panel.ppanel{width:1000px;height:720px;max-width:none;max-height:none;padding:18px 22px;} .ppanel .hd h2{font-size:28px;} .ppanel .pchart{flex:1;height:auto;min-height:0;padding-top:30px;}
+  .ppanel .psum{margin:10px 0 18px;} .ppanel .psum div{font-size:14px;padding:12px 16px;} .ppanel .psum b{font-size:24px;margin:3px 0;} .ppanel .pchart .pb .pv{z-index:2;text-shadow:0 1px 3px #000,0 0 4px #000;font-size:14px;font-weight:600;left:-12px;right:-12px;} .ppanel .pchart .pb.day .dl{font-size:15px;top:-26px;} .ppanel .paxis{height:26px;} .ppanel .paxis div{font-size:14px;overflow:visible;white-space:nowrap;} .ppanel .pnote{font-size:13px;}
+  .wleft .hrs,.wleft .fell{flex:none;} .wleft .dy{padding:10px 10px;} .wright .wnote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .cnote{font-size:12px;color:var(--mut);margin-top:auto;padding-top:8px;}
 </style>
 </head>
@@ -1106,7 +1109,8 @@ function renderLightTop(){
   tap($('lTop').querySelector('[data-f=off]'),function(){ store.set('kookPrev',''); renderActs(); triggerFlow(CFG.allOffFlow,'Alle lampen uit'); });
 }
 function lRoomsView(on){ $('s4').className='s4'+(on?' rooms':''); $('lBack').style.display=on?'':'none'; $('lTitle').textContent=on?'Alle ruimtes en lampen':'Verlichting'; if(on){ LSIG=''; renderLights(); $('lList').scrollTop=0; } else renderLGo(); }
-function renderLGo(){ var on=0, zs=[]; lightRoomList().forEach(function(r){ var n=0; r[1].forEach(function(d){ if(cap(d,'onoff')) n++; }); if(n){ on+=n; zs.push(r[0].toLowerCase()); } });
+function lCount(l,aan){ var n=0; l.forEach(function(d){ (d.members||[d]).forEach(function(m){ if(!aan || cap(m,'onoff')) n++; }); }); return n; }   // een groep telt als losse lampen
+function renderLGo(){ var on=0, zs=[]; lightRoomList().forEach(function(r){ var n=lCount(r[1],true); if(n){ on+=n; zs.push(r[0].toLowerCase()); } });
   $('lGo').innerHTML='Alle ruimtes en lampen<span>'+(on? on+' aan · '+esc(zs.length>3? zs.slice(0,3).join(', ')+' +'+(zs.length-3) : zs.join(', ')) : 'alles uit')+'</span><i>›</i>'; }
 tap($('lGo'),function(){ lRoomsView(true); }); tap($('lBack'),function(){ lRoomsView(false); });
 var LG={}, LROOM=null, LSIG='';
@@ -1138,8 +1142,8 @@ function renderLights(){
   if(sliding || $('s4').className.indexOf('rooms')<0) return;
   var rooms=lightRoomList(), sel=null, h='';
   rooms.forEach(function(r){ if(r[0]===LROOM) sel=r; }); if(!sel){ sel=rooms[0]; if(!sel) return; LROOM=sel[0]; }
-  rooms.forEach(function(r,i){ var non=r[1].filter(function(d){ return cap(d,'onoff'); }).length;
-    h+='<div class="lr'+(r===sel?' sel':'')+'" data-i="'+i+'"><div><b>'+esc(r[0])+'</b><small class="'+(non?'on':'')+'">'+(non? non+' van '+r[1].length+' aan':'uit')+'</small></div><span class="swb'+(non?' on':'')+'" data-sw="'+i+'"></span></div>'; });
+  rooms.forEach(function(r,i){ var non=lCount(r[1],true), tot=lCount(r[1]);
+    h+='<div class="lr'+(r===sel?' sel':'')+'" data-i="'+i+'"><div><b>'+esc(r[0])+'</b><small class="'+(non?'on':'')+'">'+(non? non+' van '+tot+' aan':'uit')+'</small></div><span class="swb'+(non?' on':'')+'" data-sw="'+i+'"></span></div>'; });
   var l='<div class="lamps">';
   sel[1].forEach(function(d){
     var on=cap(d,'onoff'), dim=cap(d,'dim');
@@ -1232,7 +1236,7 @@ function renderPrices(){
   var L=EZ.list.filter(function(x){ return x.t>=start; }).sort(function(a,b){ return a.t-b.t; }).map(function(x){ return {t:x.t,p:x.p+off}; });
   if(!L.length){ $('prChart').innerHTML='<div class="tmsg">Prijzen laden…</div>'; $('prAxis').innerHTML=''; $('prSum').innerHTML=''; return; }
   var mn=99,mx=-99; L.forEach(function(x){ mn=Math.min(mn,x.p); mx=Math.max(mx,x.p); });
-  var base=Math.min(0,mn), H=340, shown={}, h='', ax='';
+  var base=Math.min(0,mn), H=405, shown={}, h='', ax='';
   var tom=L.filter(function(x){ return x.t>=start+86400000; }), today=L.filter(function(x){ return x.t<start+86400000; });
   L.forEach(function(x,i){
     var dt=new Date(x.t), hr=dt.getHours(), ht=Math.max(3,Math.round(H*(x.p-base)/Math.max(0.0001,mx-base)));
@@ -2203,7 +2207,7 @@ function renderWx(w){
       (mm>=0.1? nf(mm,1)+' mm' : (pp>=30? pp+'%':''))+'</small></div>';
   }
   $('wHrs').innerHTML=h;
-  $('wNoRain').textContent= (rainSoon? '🌧 Neerslag verwacht in de komende uren' : '🌂 Geen neerslag verwacht de komende uren')+' · bron Buienradar';
+  $('wNoRain').textContent= (rainSoon? '🌧 Neerslag verwacht' : '🌂 Voorlopig droog')+' · bron Buienradar';
   var D=w.daily, d='', order=[];
   for(var k=0;k<D.time.length;k++) order.push(k);
   // kolom 1: dag 1-7, kolom 2: dag 8-14 (grid vult per rij, dus afwisselen)
@@ -2481,7 +2485,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-24-v93';
+var VERSION='2026-12-24-v94';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
