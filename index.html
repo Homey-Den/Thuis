@@ -538,7 +538,7 @@
   .mnow .cr{display:flex;align-items:center;} .mnow .cr .ctl{width:58px;height:58px;border-radius:29px;margin:0 9px;} .mnow .cr .ctl.big{width:74px;height:74px;border-radius:37px;}
   .mnow .vol{display:flex;align-items:center;width:100%;margin-top:20px;} .mnow .vol input{flex:1;height:32px;margin:0 10px;}
   .mnow .mee{display:flex;align-items:center;width:100%;margin-top:18px;font-size:15px;color:var(--mut);} .mnow .mee .chip{padding:11px 17px;font-size:16px;margin:0 0 0 10px;color:var(--txt);} .mnow .mee .chip.in{background:#2f6d4a;color:#d8ffe6;}
-  .mfav{flex:1;margin-left:14px;min-width:0;display:flex;flex-direction:column;} .mfav .favs{flex:1;margin-top:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;} .mfav .fav{width:calc(50% - 8px);padding:10px;} .mfav .fav .art{width:52px;height:52px;}
+  .mfav{flex:1;margin-left:14px;min-width:0;display:flex;flex-direction:column;} .mfav .favs{flex:1;margin-top:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;} .mfav .fav{width:calc(100% - 8px);padding:12px;} .mfav .fav .art{width:60px;height:60px;margin-left:0;} .mfav .fav div b{font-size:18px;} .mfav .fav div span{font-size:14px;} .mfav .fav > div:last-child{margin-left:14px;}
   .moth{display:flex;align-items:center;background:var(--card);border-radius:16px;margin-top:12px;height:58px;padding:0 10px 0 18px;font-size:16px;font-weight:500;} .moth span{flex:1;} .moth.on{background:#1d3a2a;color:#c9f5d8;}
   .panel.opanel{width:760px;padding:20px 22px;} .opanel .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;} .opanel .hd h2{margin:0;} .opanel .x{font-size:16px;font-weight:500;background:rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;} .opanel .players.small{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;} .opanel .pl{background:var(--card2);} .opanel .pl .ctl{background:#363c48;} .opanel .pl .ctl.big{background:#eef0f4;}
   .l4a{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:14px;} .l4a .s4top{margin-bottom:12px;} .l4a .big3{grid-template-columns:repeat(3,minmax(0,1fr));} .l4a .big3 .act{height:120px;font-size:20px;} .l4a .big3 .act .i{font-size:38px;height:44px;}
@@ -1522,14 +1522,14 @@ function renderPlayers(){
   if(d){ var tr=trackOf(d), pl=cap(d,'speaker_playing'), u=artUrl(d), grp=groupOf(d), gv=groupVol(grp), ok=u&&tr.a, big;
     var r2=/radio\s*2/i.test((tr.t||'')+' '+(tr.a||'')); if(r2){ u=R2LOGO; ok=!DEMO; }
     big='<div class="art" style="'+(ok?'background-image:url(&quot;'+u+'&quot;)':'')+'">'+(ok?'':(r2?'📻':'♪'))+'</div><div class="tt"><b>'+esc(tr.t)+'</b><span>'+esc(tr.a)+'</span></div>'+
-      '<div class="cr"><div class="ctl" data-a="prev">'+PREV.replace(/16/g,'22')+'</div><div class="ctl big" data-a="play">'+(pl?PAUSE:PLAY).replace(/width="22" height="22"/,'width="32" height="32"')+'</div><div class="ctl" data-a="next">'+NEXT.replace(/16/g,'22')+'</div></div>'+
+      '<div class="cr"><div class="ctl" data-a="prev">'+PREV.replace('width="16" height="16"','width="22" height="22"')+'</div><div class="ctl big" data-a="play">'+(pl?PAUSE:PLAY).replace(/width="22" height="22"/,'width="32" height="32"')+'</div><div class="ctl" data-a="next">'+NEXT.replace('width="16" height="16"','width="22" height="22"')+'</div></div>'+
       (gv!==null?'<div class="vol">🔈<input type="range" min="0" max="100" value="'+Math.round(gv*100)+'">🔊</div>':'')+
       '<div class="mee">Speelt mee'+l.filter(function(o){ return o!==d; }).map(function(o){ var i=grp.indexOf(o)>=0; return '<div class="chip'+(i?' in':'')+'" data-j="'+o.id+'">'+(i?'✓ ':'+ ')+esc(sName(o))+'</div>'; }).join('')+'</div>';
     if(d.id+big!==lastBig){ lastBig=d.id+big; var el=$('mNow'); el.innerHTML=big;
       Array.prototype.forEach.call(el.querySelectorAll('[data-a]'),function(b){ tap(b,function(){ spk(S.devices[target],b.getAttribute('data-a')); }); });
       Array.prototype.forEach.call(el.querySelectorAll('[data-j]'),function(c){ tap(c,function(){ toggleGroup(S.devices[target],S.devices[c.getAttribute('data-j')]); }); });
       var rg=el.querySelector('input'); if(rg) rangeHandler(rg,function(s){ sliding=s; },function(v){ var x=S.devices[target]; if(x) setVolume(x,v); }); }
-    $('favLbl').textContent='Favorieten · speelt in '+sName(d).toLowerCase(); }
+    $('favLbl').textContent='Favorieten · tik om te starten in '+sName(d).toLowerCase(); }
   else { lastBig=''; $('mNow').innerHTML='<div class="tmsg">Geen Sonos gevonden</div>'; }
   renderOthers();
 }
@@ -2481,7 +2481,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-24-v91';
+var VERSION='2026-12-24-v92';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
