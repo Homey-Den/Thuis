@@ -1300,7 +1300,8 @@ function renderEnergy(){
 function renderRobot(){
   var r=byName(CFG.robot); if(!r){ $('roboSt').innerHTML='<b>Niet gevonden</b>'; return; }
   var cleaning=cap(r,'is_cleaning'), paused=cap(r,'pause_clean'), docked=cap(r,'dock'), bat=cap(r,'measure_battery'), chg=cap(r,'battery_charging_state');
-  var st= cleaning? (paused?'Gepauzeerd':'Bezig met poetsen') : (docked? (chg==='charging'?'In dock · laadt':'In dock') : 'Onderweg');
+  var pf=roboPlan(), wast=cap(r,'wash_mop')===true, droogt=cap(r,'mop_dry')===true||cap(r,'mop_dry_status')===true, leegt=cap(r,'empty_dustbin')===true;
+  var st= wast? 'Wast de dweil' : leegt? 'Leegt de stofbak' : droogt&&!cleaning? 'Klaar · dweil droogt' : cleaning? (paused?'Gepauzeerd': pf? (pf.fase==='dweilen'?'Aan het dweilen':'Aan het zuigen') : 'Bezig met poetsen') : (docked? (chg==='charging'?'In dock · laadt':'In dock') : 'Onderweg');
   var warn=[];
   if(cap(r,'alarm_stuck')) warn.push('vastgelopen');
   if(cap(r,'alarm_problem')) warn.push('probleem');
@@ -2480,7 +2481,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-24-v90';
+var VERSION='2026-12-24-v91';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
