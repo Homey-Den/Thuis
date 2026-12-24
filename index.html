@@ -514,7 +514,7 @@
   .secq div{background:var(--card2);border-radius:10px;padding:8px 12px;font-size:14px;color:#a4aab8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .secq small{display:block;font-size:12px;color:var(--mut);}
   .spanel .ksec{margin:14px 0 7px;}
   .slog{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card2);border-radius:14px;padding:6px 14px 12px;}
-  .slog h4{margin:12px 0 4px;font-size:13px;color:var(--mut);font-weight:600;} .slog .lg{display:flex;font-size:15px;padding:5px 0;} .slog .lg b{width:52px;font-weight:500;color:var(--mut);flex:none;} .slog .lg span{flex:1;} .slog .lg small{display:block;font-size:12px;color:var(--mut);} .slog .lg.al span{color:#ffd98a;}
+  .slog h4{margin:12px 0 4px;font-size:13px;color:var(--mut);font-weight:600;} .slog .lg{display:flex;font-size:15px;padding:5px 0;} .slog .lg b{width:52px;font-weight:500;color:var(--mut);flex:none;} .slog .lg span{flex:1;} .slog .lg small{display:block;font-size:12px;color:var(--mut);} .slog .lg.aan span{color:#ff9d9d;} .slog .lg.uit span{color:#8fe0ae;} .slog .lg.al small{color:var(--mut);}
   .krooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:10px;}
   .krooms{grid-row-gap:14px;} .kf{min-width:0;} .kfh{display:flex;align-items:baseline;justify-content:space-between;height:30px;padding:0 4px;font-size:17px;font-weight:600;} .kfh em{font-style:normal;font-weight:400;font-size:15px;color:var(--mut);} .kfh em b{color:var(--acc);font-size:22px;font-weight:600;margin-left:4px;} .kfh em b.gh{color:#8fd3f5;font-size:19px;margin-left:12px;}
   .kft{display:grid;grid-gap:10px;}
@@ -2348,12 +2348,12 @@ function loadSecLog(){ var al=byName(CFG.alarmDev), u=al?'homey:device:'+al.id:n
     var L=[], pr=[]; each(r[0]||{},function(n){ var m=/^\*\*(.+?)\*\* is (thuis|weggegaan)/.exec(n.excerpt||''), t=new Date(n.dateCreated).getTime(); if(m && t>week) pr.push({t:t,in:m[2]==='thuis',n:m[1].split(' ')[0]}); });
     pr.forEach(function(p){ L.push({t:p.t,x:p.n+(p.in?' thuis':' weg')}); });
     ((r[1]&&r[1].values)||[]).forEach(function(v){ var t=new Date(v.t).getTime(); if(t<week || typeof v.v!=='boolean') return; var why='', near=null;
-      pr.forEach(function(p){ if(p.in===!v.v && Math.abs(p.t-t)<20000) near=p; });
+      pr.forEach(function(p){ if(p.in===!v.v && Math.abs(p.t-t)<20000 && (!near || Math.abs(p.t-t)<Math.abs(near.t-t))) near=p; });
       if(near) why= v.v? 'iedereen weg' : near.n+' kwam thuis'; else if(/\(knop (\w+)/.test(v.originName||'')) why='knop van '+RegExp.$1; else if(v.originUserName) why=v.originUserName.split(' ')[0]+' via de app'; else if(/pauze/i.test(v.originName||'')) why='alarmpauze';
-      L.push({t:t+(v.v?1:-1),al:1,x:(v.v?'🔒 Alarm aan':'🔓 Alarm uit'),w:why}); });
+      L.push({t:t+(v.v?1:-1),al:v.v?'aan':'uit',x:(v.v?'🔒 Alarm aan':'🔓 Alarm uit'),w:why}); });
     L.sort(function(a,b){ return b.t-a.t; }); var h='', day='';
     L.forEach(function(e){ var d=new Date(e.t), k=d.toDateString(); if(k!==day){ day=k; h+='<h4>'+(k===new Date().toDateString()?'Vandaag':DAYS[d.getDay()].slice(0,2)+' '+d.getDate()+' '+MON[d.getMonth()])+'</h4>'; }
-      h+='<div class="lg'+(e.al?' al':'')+'"><b>'+pad(d.getHours())+':'+pad(d.getMinutes())+'</b><span>'+esc(e.x)+(e.w?'<small>'+esc(e.w)+'</small>':'')+'</span></div>'; });
+      h+='<div class="lg'+(e.al?' al '+e.al:'')+'"><b>'+pad(d.getHours())+':'+pad(d.getMinutes())+'</b><span>'+esc(e.x)+(e.w?'<small>'+esc(e.w)+'</small>':'')+'</span></div>'; });
     $('secLog').innerHTML=h||'<div class="tmsg">Nog geen gegevens</div>'; $('secLog').scrollTop=0;
   }).catch(function(e){ $('secLog').innerHTML='<div class="tmsg">Log niet beschikbaar</div>'; }); }
 var lockT=null;
@@ -2481,7 +2481,7 @@ setInterval(function(){ if(doorOpen || alarmOn || Date.now()-bootT < 3*3600000) 
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
   .then(function(t){ if(t && t.indexOf('var VERSION=')>=0) location.reload(); }).catch(function(){}); }, 60000);
 /* automatisch bijwerken: kijkt elke 5 minuten of er een nieuwe versie op GitHub staat */
-var VERSION='2026-12-24-v92';
+var VERSION='2026-12-24-v93';
 try{ document.getElementById('ver').textContent=VERSION.replace(/^\d{4}-/,''); }catch(e){}
 setInterval(function(){
   if(DEMO) return;
